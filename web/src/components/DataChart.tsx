@@ -4,6 +4,8 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
+  LabelList,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -11,18 +13,39 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { formatMetric, formatMonth, isMonth, label } from '../lib/format'
+import { formatMetric, formatMonth, formatOf, isMonth, label } from '../lib/format'
 import type { Row } from '../lib/types'
 
 interface Props {
   title: string
-  chartType: 'line' | 'bar'
+  chartType: 'line' | 'bar' | 'waterfall'
   x: string
   y: string
   rows: Row[]
 }
 
 const AXIS = { fontSize: 11, fill: '#64748b' }
+const WATERFALL_COLORS = { total: 'var(--color-series-1)', up: '#059669', down: '#e11d48' }
+
+type WaterfallPoint = { key: string; base: number; bar: number; change: number; kind: 'total' | 'up' | 'down' }
+
+/** Turn [label, value] rows into floating bars: first and last rows are totals, the rest are +/- changes. */
+function toWaterfall(rows: Row[]): WaterfallPoint[] {
+  let running = 0
+  return rows.map(([key, raw], i) => {
+    const value = raw ?? 0
+    if (i === 0 || i === rows.length - 1) {
+      running = value
+      return { key, base: 0, bar: value, change: value, kind: 'total' }
+    }
+    const point: WaterfallPoint =
+      value >= 0
+        ? { key, base: running, bar: value, change: value, kind: 'up' }
+        : { key, base: running + value, bar: -value, change: value, kind: 'down' }
+    running += value
+    return point
+  })
+}
 
 export function DataChart({ title, chartType, x, y, rows }: Props) {
   const [view, setView] = useState<'chart' | 'table'>('chart')
@@ -77,7 +100,9 @@ export function DataChart({ title, chartType, x, y, rows }: Props) {
       {view === 'chart' ? (
         <div className="px-2 pt-4 pb-2" style={{ height: horizontal ? Math.max(240, data.length * 34) : 280 }}>
           <ResponsiveContainer width="100%" height="100%">
-            {chartType === 'line' ? (
+            {chartType === 'waterfall' ? (
+              <WaterfallBars rows={rows} y={y} />
+            ) : chartType === 'line' ? (
               <LineChart data={data} margin={{ top: 4, right: 16, bottom: 0, left: 4 }}>
                 <CartesianGrid vertical={false} stroke="#f1f5f9" />
                 <XAxis dataKey="key" tickFormatter={fmtKey} tick={AXIS} tickLine={false} axisLine={{ stroke: '#e2e8f0' }} minTickGap={16} />
@@ -144,5 +169,52 @@ export function ResultTable({ columns, rows, maxHeight = 300 }: { columns: strin
         </tbody>
       </table>
     </div>
+  )
+}
+
+function WaterfallBars({ rows, y }: { rows: Row[]; y: string }) {
+  // Totals are much larger than the changes, so show 3 significant decimals (e.g. $1.202M, not $1.2M)
+  const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 3 })
+  const money = formatOf(y) === 'currency' ? '$' : ''
+  const short = (v: number) => `${money}${compact.format(v)}`
+  const data = toWaterfall(rows).map((d) => ({
+    ...d,
+    // totals need 3 decimals to be told apart; changes read better rounded (+$42.4K)
+    label: d.kind === 'total' ? short(d.change) : `${d.kind === 'up' ? '+' : '−'}${formatMetric(y, Math.abs(d.change), true)}`,
+  }))
+  const lows = data.map((d) => (d.kind === 'total' ? d.bar : d.base))
+  const highs = data.map((d) => d.base + d.bar)
+  const span = Math.max(...highs) - Math.min(...lows) || 1
+  const domain: [number, number] = [Math.max(0, Math.min(...lows) - span * 0.25), Math.max(...highs) + span * 0.1]
+  return (
+    <BarChart data={data} margin={{ top: 18, right: 16, bottom: 0, left: 4 }} barCategoryGap="22%">
+      <CartesianGrid vertical={false} stroke="#f1f5f9" />
+      <XAxis dataKey="key" tick={AXIS} tickLine={false} axisLine={{ stroke: '#e2e8f0' }} interval={0} />
+      <YAxis tickFormatter={short} tick={AXIS} tickLine={false} axisLine={false} width={72}
+        domain={domain} allowDataOverflow />
+      <Tooltip
+        cursor={{ fill: '#f1f5f9' }}
+        content={({ active, payload }) => {
+          if (!active || !payload?.length) return null
+          const p = payload[0].payload as WaterfallPoint
+          const sign = p.kind === 'up' ? '+' : p.kind === 'down' ? '−' : ''
+          return (
+            <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-lg">
+              <div className="text-[11px] font-medium text-slate-500">{p.key}</div>
+              <div className="mt-0.5 text-sm font-semibold text-slate-900 tabular-nums">
+                {sign}{formatMetric(y, Math.abs(p.change))}
+              </div>
+            </div>
+          )
+        }}
+      />
+      <Bar dataKey="base" stackId="w" fill="transparent" isAnimationActive={false} />
+      <Bar dataKey="bar" stackId="w" radius={[4, 4, 0, 0]} maxBarSize={56}>
+        {data.map((d) => (
+          <Cell key={d.key} fill={WATERFALL_COLORS[d.kind]} />
+        ))}
+        <LabelList dataKey="label" position="top" style={{ fontSize: 11, fill: '#475569' }} />
+      </Bar>
+    </BarChart>
   )
 }

@@ -27,7 +27,7 @@ export type Artifact =
   | { kind: 'metric'; agent: string; metric: string; month: string; value: number | null; definition: string }
   | { kind: 'trend'; agent: string; metric: string; rows: Row[]; definition: string }
   | { kind: 'breakdown'; agent: string; metric: string; dimension: string; month: string; rows: Row[]; definition: string }
-  | { kind: 'chart'; agent: string; chart_type: 'line' | 'bar'; title: string; x: string; y: string; rows: Row[]; definition: string }
+  | { kind: 'chart'; agent: string; chart_type: 'line' | 'bar' | 'waterfall'; title: string; x: string; y: string; rows: Row[]; definition: string }
   | { kind: 'sql'; agent: string; query: string; row_count: number; truncated: boolean; columns: string[]; rows: unknown[][] }
   | { kind: 'blocked'; agent: string; reason: string; query?: string }
 

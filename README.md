@@ -1,15 +1,16 @@
 # 📊 InsightCrew
 
-**Ask your business data in plain English, and get correct numbers, a chart, and the exact SQL behind every answer.**
+**Ask your business data in plain English, and get correct numbers, a chart, the exact SQL behind every answer, and an explanation of *why* a number changed.**
 
 InsightCrew is a multi-agent analytics assistant for **CloudDesk**, a fictional B2B helpdesk SaaS company.
-A **supervisor agent** reads each question and routes it to one of three specialist agents, which work on the
+A **supervisor agent** reads each question and routes it to one of four specialist agents, which work on the
 company database through **governed metrics** and **guarded, read-only SQL**.
 
 ![Tests](https://github.com/sudh1404/insightcrew/actions/workflows/tests.yml/badge.svg)
 
-> *"What was churn last month, and which acquisition channel churned the most?"*
-> → KPI agent → **3.94%** (governed definition) → breakdown by channel → answer + the calculation behind it
+> *"Why did MRR drop in October 2026?"*
+> → Explainer agent → MRR bridge: churned MRR was **$69,567 vs a usual $22,758** → driven by **paid-search customers
+> on the Growth plan** → waterfall chart + the numbers behind it
 
 ---
 
@@ -29,8 +30,10 @@ flowchart TB
     S --> K[KPI agent<br/>governed metrics]
     S --> Q[SQL agent<br/>ad-hoc questions<br/>Analyst role only]
     S --> R[Report agent<br/>charts + summary]
+    S --> E[Explainer agent<br/>why did it change?]
     K --> M[Metrics layer<br/>MRR, churn, ARPA… defined once in code]
     R --> M
+    E --> M
     Q --> G[SQL guardrails<br/>read-only · SELECT only · PII blocked · row & time limits]
     M --> DB[(CloudDesk SQLite<br/>1,500 customers · 18k payments · 4k tickets)]
     G --> DB
@@ -39,10 +42,11 @@ flowchart TB
 
 | Agent | Handles | Tools |
 |---|---|---|
-| **Supervisor** | Understands the question, picks one or more specialists, writes the final answer | `ask_kpi_agent`, `ask_sql_agent`, `ask_report_agent` |
-| **KPI agent** | Standard metrics: MRR, ARR, active/new/churned customers, churn rate, ARPA, revenue collected, failed payments, CSAT, resolution time, for a month, a period, or split by plan / country / industry / channel | `list_metrics`, `get_metric_value`, `get_metric_trend`, `get_metric_breakdown` |
+| **Supervisor** | Understands the question, picks one or more specialists, writes the final answer | `ask_kpi_agent`, `ask_sql_agent`, `ask_report_agent`, `ask_explainer_agent` |
+| **KPI agent** | Standard metrics: MRR, ARR, active/new/churned customers, churn rate, ARPA, new/expansion/contraction/churned MRR, net and gross revenue retention, revenue collected, failed payments, CSAT, resolution time, for a month, a period, or split by plan / country / industry / channel | `list_metrics`, `get_metric_value`, `get_metric_trend`, `get_metric_breakdown` |
 | **SQL agent** | Questions the standard metrics can't answer (top customers, ticket categories, custom filters) | `describe_database`, `run_sql` (guarded) |
 | **Report agent** | Charts (line for trends, bar for comparisons) plus a 2–4 bullet summary | `chart_metric_trend`, `chart_metric_breakdown` |
+| **Explainer agent** | *Why* MRR moved: builds the MRR bridge (new, expansion, contraction, churned), finds which movement was unusual versus the previous 6 months, and which plan / channel / country / industry drove it | `explain_mrr_change`, `get_mrr_bridge`, `get_metric_trend` |
 
 ---
 
@@ -66,7 +70,11 @@ Enforced in code at two points (before the SQL agent runs, and inside the SQL to
 **5. Resilience on free models.** A failed model call is retried, then handed to a backup model
 (Groq → Gemini), so one bad response doesn't fail the answer.
 
-**6. Measured, not assumed.** A 20-question evaluation with known answers scores routing and answer accuracy.
+**6. Diagnosis, not just reporting.** Most "chat with your data" tools only report numbers. The Explainer agent
+*diagnoses* them with a standard SaaS analysis, the MRR bridge plus a comparison with normal months by segment, and
+it is tested against two business events planted in the data (see [The data](#the-data)).
+
+**7. Measured, not assumed.** A 24-question evaluation with known answers scores routing and answer accuracy.
 
 ---
 
@@ -74,8 +82,8 @@ Enforced in code at two points (before the SQL agent runs, and inside the SQL to
 
 | Check | Result |
 |---|---|
-| Automated tests (no API keys needed, run on every push) | **60 passing** |
-| Evaluation: answer accuracy (20 questions) | **_fill in_** |
+| Automated tests (no API keys needed, run on every push) | **121 passing** |
+| Evaluation: answer accuracy (24 questions) | **_fill in_** |
 | Evaluation: routing accuracy (right specialist chosen) | **_fill in_** |
 
 Run the evaluation yourself with `uv run python evals/run_evals.py`; the full per-question table is written to
@@ -128,13 +136,22 @@ seed (Jan 2024 – Nov 2026):
 | `payments` | ~18,000 | monthly payments: paid / failed / refunded |
 | `support_tickets` | ~4,500 | category, priority, resolution hours, CSAT |
 
+**Two business events are planted in the data**, so the Explainer agent has something real to discover:
+
+| When | Event | What the Explainer should find |
+|---|---|---|
+| June 2026 | About 30% of Business-plan customers add 3–10 seats | MRR jumps; **expansion MRR** is unusual, driven by the **Business** plan |
+| October 2026 | A competitor's campaign pulls away ~70% of Growth-plan customers who came through **paid search** | MRR **drops**; **churned MRR** is about 3× normal, driven by **paid search** and the **Growth** plan |
+
+Tests check that the Explainer finds both from the data alone.
+
 ---
 
 ## Project structure
 
 ```
 insightcrew/
-  crew.py        Supervisor + KPI, SQL and Report agents
+  crew.py        Supervisor + KPI, SQL, Report and Explainer agents
   tools.py       The tools each agent can call (each returns text + evidence for the app)
   metrics.py     Governed metrics layer: every metric defined once
   db.py          Database access with guardrails (read-only, authorizer, PII block, limits)
@@ -144,7 +161,7 @@ api/main.py            FastAPI server: /api/overview (headline KPIs), /api/chat,
 web/                   React + TypeScript app: KPI cards, role switch, charts, "how this was calculated"
 data/                  Dataset generator + SQLite database
 evals/run_evals.py     20-question evaluation
-tests/                 60 tests: API, metrics, guardrails, routing, roles, resilience, chat, eval scorer
+tests/                 121 tests: API, metrics, MRR bridge, explainer, guardrails, routing, roles, resilience, chat, eval scorer
 ```
 
 ---
@@ -153,7 +170,7 @@ tests/                 60 tests: API, metrics, guardrails, routing, roles, resil
 
 - Synthetic data; the next step is pointing it at a real warehouse (e.g. Postgres/BigQuery) through the same guardrail layer.
 - Free-tier models are rate-limited; the evaluation pauses between questions.
-- Ideas: query result caching, a "save to dashboard" action, more metrics (NRR, cohort retention), and a Groq vs Gemini comparison in the evaluation.
+- Ideas: cohort retention, explaining changes in other metrics (customers, churn rate), query result caching, and a Groq vs Gemini comparison in the evaluation.
 
 ---
 

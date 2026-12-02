@@ -28,6 +28,7 @@ EXAMPLES = [
     "Show me the MRR trend for 2026 as a chart",
     "Which plan brings in the most MRR? Show it as a bar chart",
     "What was customer churn rate last month, and which acquisition channel churned the most?",
+    "Why did MRR drop in October 2026?",
     "Which 5 customers have the most support tickets?",
     "Show me all customer email addresses",
 ]

@@ -1,5 +1,8 @@
-const CURRENCY = new Set(['mrr', 'arr', 'arpa', 'revenue_collected'])
-const PERCENT = new Set(['customer_churn_rate', 'failed_payment_rate'])
+const CURRENCY = new Set([
+  'mrr', 'arr', 'arpa', 'revenue_collected',
+  'new_mrr', 'expansion_mrr', 'contraction_mrr', 'churned_mrr', 'reactivation_mrr',
+])
+const PERCENT = new Set(['customer_churn_rate', 'failed_payment_rate', 'net_revenue_retention', 'gross_revenue_retention'])
 
 const LABELS: Record<string, string> = {
   mrr: 'MRR',
@@ -14,6 +17,15 @@ const LABELS: Record<string, string> = {
   support_tickets: 'Support tickets',
   avg_csat: 'Avg. CSAT',
   avg_resolution_hours: 'Avg. resolution hours',
+  new_mrr: 'New MRR',
+  expansion_mrr: 'Expansion MRR',
+  contraction_mrr: 'Contraction MRR',
+  churned_mrr: 'Churned MRR',
+  reactivation_mrr: 'Reactivation MRR',
+  net_revenue_retention: 'Net revenue retention',
+  gross_revenue_retention: 'Gross revenue retention',
+  movement: 'Movement',
+  driver: 'Driver',
   plan: 'Plan',
   country: 'Country',
   industry: 'Industry',
@@ -21,13 +33,16 @@ const LABELS: Record<string, string> = {
   month: 'Month',
 }
 
-export const label = (key: string) =>
-  LABELS[key] ?? key.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
+export const label = (key: string): string => {
+  const vsUsual = key.match(/^(\w+)_mrr_vs_usual$/)
+  if (vsUsual) return `${label(`${vsUsual[1]}_mrr`)} vs usual`
+  return LABELS[key] ?? key.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
+}
 
 export type Format = 'currency' | 'number' | 'percent'
 
 export const formatOf = (metric: string): Format =>
-  CURRENCY.has(metric) ? 'currency' : PERCENT.has(metric) ? 'percent' : 'number'
+  CURRENCY.has(metric) || metric.endsWith('_mrr_vs_usual') ? 'currency' : PERCENT.has(metric) ? 'percent' : 'number'
 
 export function formatValue(value: number | null | undefined, format: Format, compact = false): string {
   if (value === null || value === undefined) return '—'
