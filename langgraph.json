@@ -1,0 +1,7 @@
+{
+  "dependencies": ["."],
+  "graphs": {
+    "InsightCrew": "./insightcrew/crew.py:graph"
+  },
+  "env": ".env"
+}
