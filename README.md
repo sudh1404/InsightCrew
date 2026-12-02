@@ -74,7 +74,7 @@ Enforced in code at two points (before the SQL agent runs, and inside the SQL to
 
 | Check | Result |
 |---|---|
-| Automated tests (no API keys needed, run on every push) | **57 passing** |
+| Automated tests (no API keys needed, run on every push) | **60 passing** |
 | Evaluation: answer accuracy (20 questions) | **_fill in_** |
 | Evaluation: routing accuracy (right specialist chosen) | **_fill in_** |
 
@@ -85,7 +85,7 @@ Run the evaluation yourself with `uv run python evals/run_evals.py`; the full pe
 
 ## Run it (free)
 
-**Needs:** [uv](https://docs.astral.sh/uv/), a free [Groq API key](https://console.groq.com), and optionally a free
+**Needs:** [uv](https://docs.astral.sh/uv/), [Node.js](https://nodejs.org) 20.19+, a free [Groq API key](https://console.groq.com), and optionally a free
 [Gemini API key](https://aistudio.google.com) for the backup model.
 
 ```bash
@@ -93,11 +93,14 @@ git clone https://github.com/sudh1404/insightcrew.git
 cd insightcrew
 uv sync
 cp .env.example .env        # then paste your keys into .env
+cd web && npm install && npm run build && cd ..
+uv run uvicorn api.main:app --port 8000   # open http://localhost:8000
 ```
 
 | Command | What it does |
 |---|---|
-| `uv run streamlit run app/streamlit_app.py` | Chat app |
+| `uv run uvicorn api.main:app --port 8000` | API + the built web app at http://localhost:8000 |
+| `cd web && npm run dev` | Web app with hot reload at http://localhost:5173 (talks to the API on port 8000) |
 | `uv run pytest -q` | Run the tests |
 | `uv run python evals/run_evals.py` | Run the 20-question evaluation |
 | `uv run langgraph dev` | Open the crew in LangGraph Studio to see every step |
@@ -137,10 +140,11 @@ insightcrew/
   db.py          Database access with guardrails (read-only, authorizer, PII block, limits)
   models.py      Main + backup model, retry/fallback middleware
   chat.py        Glue between the app and the crew (conversation memory)
-app/streamlit_app.py   Chat app: KPI header, role switch, charts, "how this was calculated"
+api/main.py            FastAPI server: /api/overview (headline KPIs), /api/chat, serves the web app
+web/                   React + TypeScript app: KPI cards, role switch, charts, "how this was calculated"
 data/                  Dataset generator + SQLite database
 evals/run_evals.py     20-question evaluation
-tests/                 57 tests: metrics, guardrails, routing, roles, resilience, chat, eval scorer
+tests/                 60 tests: API, metrics, guardrails, routing, roles, resilience, chat, eval scorer
 ```
 
 ---
@@ -153,4 +157,4 @@ tests/                 57 tests: metrics, guardrails, routing, roles, resilience
 
 ---
 
-**Author:** Sudharshana Suryanarayanan · Python · LangGraph · LangChain · SQLite · Streamlit · pytest · GitHub Actions
+**Author:** Sudharshana Suryanarayanan · Python · LangGraph · LangChain · SQLite · FastAPI · React · TypeScript · Tailwind CSS · Recharts · pytest · GitHub Actions

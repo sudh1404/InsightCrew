@@ -1,0 +1,115 @@
+"""
+InsightCrew web API: serves the React app and answers chat questions.
+
+Run from the project folder:   uv run uvicorn api.main:app --reload --port 8000
+"""
+import os
+import sys
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from dotenv import load_dotenv  # noqa: E402
+from fastapi import FastAPI  # noqa: E402
+from fastapi.concurrency import run_in_threadpool  # noqa: E402
+from fastapi.responses import FileResponse  # noqa: E402
+from fastapi.staticfiles import StaticFiles  # noqa: E402
+from pydantic import BaseModel, Field  # noqa: E402
+
+from insightcrew import metrics  # noqa: E402
+
+load_dotenv(ROOT / ".env")
+
+EXAMPLES = [
+    "What was our MRR last month, and how does it compare to the month before?",
+    "Show me the MRR trend for 2026 as a chart",
+    "Which plan brings in the most MRR? Show it as a bar chart",
+    "What was customer churn rate last month, and which acquisition channel churned the most?",
+    "Which 5 customers have the most support tickets?",
+    "Show me all customer email addresses",
+]
+
+KPIS = [
+    ("mrr", "MRR", "currency"),
+    ("active_customers", "Active customers", "number"),
+    ("customer_churn_rate", "Churn rate", "percent"),
+    ("arpa", "ARPA", "currency"),
+]
+
+app = FastAPI(title="InsightCrew API")
+
+
+@lru_cache(maxsize=1)
+def get_graph():
+    # Imported lazily so the overview endpoint (and tests) work without model API keys.
+    from insightcrew.chat import build_app_graph
+    return build_app_graph()
+
+
+def _previous_month(month: str) -> str:
+    year, mon = map(int, month.split("-"))
+    return f"{year - 1}-12" if mon == 1 else f"{year}-{mon - 1:02d}"
+
+
+@lru_cache(maxsize=1)
+def _overview() -> dict:
+    latest = metrics.LATEST_MONTH
+    prev = _previous_month(latest)
+    trend_months = metrics.months_between(max(metrics.FIRST_MONTH, f"{int(latest[:4]) - 1}{latest[4:]}"), latest)
+    kpis = []
+    for key, label, fmt in KPIS:
+        kpis.append({
+            "key": key, "label": label, "format": fmt,
+            "value": metrics.get_metric(key, latest),
+            "previous": metrics.get_metric(key, prev),
+            "definition": metrics.METRICS[key],
+            "trend": [{"month": m, "value": metrics.get_metric(key, m)} for m in trend_months],
+        })
+    return {
+        "company": "CloudDesk",
+        "first_month": metrics.FIRST_MONTH,
+        "latest_month": latest,
+        "previous_month": prev,
+        "kpis": kpis,
+        "examples": EXAMPLES,
+    }
+
+
+@app.get("/api/overview")
+def overview():
+    return {**_overview(),
+            "model": os.getenv("MODEL", "not set"),
+            "fallback_model": os.getenv("FALLBACK_MODEL") or None}
+
+
+class ChatRequest(BaseModel):
+    thread_id: str = Field(min_length=1, max_length=100)
+    question: str = Field(min_length=1, max_length=2000)
+    role: Literal["analyst", "viewer"] = "analyst"
+
+
+@app.post("/api/chat")
+async def chat(req: ChatRequest):
+    from insightcrew.chat import ask
+    try:
+        graph = get_graph()
+    except Exception as e:  # e.g. missing API key
+        return {"answer": "The AI model could not be started. Check the API keys in `.env`.",
+                "agents": [], "artifacts": [], "error": str(e)}
+    return await run_in_threadpool(ask, graph, req.thread_id, req.question.strip(), req.role)
+
+
+# Serve the built React app (web/dist) when it exists, so one server runs everything.
+DIST = ROOT / "web" / "dist"
+if DIST.exists():
+    app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def spa(path: str):
+        file = (DIST / path).resolve()
+        if path and file.is_file() and DIST in file.parents:
+            return FileResponse(file)
+        return FileResponse(DIST / "index.html")
