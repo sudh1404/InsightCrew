@@ -86,6 +86,51 @@ def month_starts(start, end):
         d = date(d.year + (d.month == 12), d.month % 12 + 1, 1)
 
 
+def _active_on(sub, day: str) -> bool:
+    return sub[5] <= day and (sub[6] is None or sub[6] > day)
+
+
+def apply_story(subs, customers, sub_id):
+    """Plant two events in the data (with their own random seed, so they are reproducible):
+
+    1. June 2026 - seat expansion: about 30% of Business-plan customers add 3-10 seats mid-month.
+    2. October 2026 - churn spike: a competitor's discount campaign targets Growth-plan customers who came
+       through paid search; about 70% of them cancel during October. MRR drops that month.
+    """
+    rng = random.Random(SEED + 1)
+    channel = {c[0]: c[5] for c in customers}
+    price = {p[0]: p[2] for p in PLANS}
+    out = []
+
+    for sub in subs:
+        s_id, c_id, plan_id, seats, mrr, start, end = sub
+        # Event 1: Business expansion on 2026-06-15
+        if plan_id == 3 and _active_on(sub, "2026-06-15") and start < "2026-06-01" and rng.random() < 0.30:
+            new_seats = seats + rng.randint(3, 10)
+            new_mrr = round(price[3] * new_seats * (0.9 if new_seats >= 20 else 1.0), 2)
+            out.append((s_id, c_id, plan_id, seats, mrr, start, "2026-06-15"))
+            sub_id += 1
+            out.append((sub_id, c_id, plan_id, new_seats, new_mrr, "2026-06-15", end))
+            continue
+        out.append(sub)
+
+    final = []
+    cancelled = set()
+    for sub in sorted(out, key=lambda x: (x[1], x[5])):
+        s_id, c_id, plan_id, seats, mrr, start, end = sub
+        if c_id in cancelled:
+            continue  # nothing after the cancellation
+        # Event 2: October 2026 churn spike (Growth plan, paid search)
+        if (plan_id == 2 and channel[c_id] == "paid_search" and _active_on(sub, "2026-09-30")
+                and (end is None or end > "2026-10-31") and rng.random() < 0.70):
+            cancel_day = f"2026-10-{rng.randint(5, 28):02d}"
+            final.append((s_id, c_id, plan_id, seats, mrr, start, cancel_day))
+            cancelled.add(c_id)
+            continue
+        final.append(sub)
+    return final, sub_id
+
+
 def build(db_path=DB_PATH):
     rng = random.Random(SEED)
     if db_path.exists():
@@ -156,6 +201,9 @@ def build(db_path=DB_PATH):
                 sub_id += 1
                 subs.append((sub_id, customer_id, new_plan, new_seats, new_mrr, end_date.isoformat(),
                              new_end.isoformat() if new_end else None))
+
+    # ---- The data story: two real business events for the Explainer agent to discover ----
+    subs, sub_id = apply_story(subs, customers, sub_id)
 
     # payments: one invoice per active subscription month
     for (s_id, c_id, p_id, seats, mrr, start_s, end_s) in subs:

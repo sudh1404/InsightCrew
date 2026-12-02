@@ -6,6 +6,7 @@ definition, and the AI never invents its own formula.
 """
 import calendar
 import re
+from functools import lru_cache
 
 from insightcrew.db import query
 
@@ -25,7 +26,16 @@ METRICS = {
     "support_tickets": "Support tickets created during the month.",
     "avg_csat": "Average customer satisfaction score (1-5) of tickets created during the month.",
     "avg_resolution_hours": "Average hours to resolve tickets created during the month.",
+    "new_mrr": "MRR at month end from customers whose first-ever subscription started this month ($).",
+    "expansion_mrr": "MRR increase from existing customers who now pay more than at the end of last month ($).",
+    "contraction_mrr": "MRR decrease from existing customers who now pay less than at the end of last month ($).",
+    "churned_mrr": "Last month's MRR of customers who have no active subscription at the end of this month ($).",
+    "reactivation_mrr": "MRR at month end from returning customers who had churned earlier ($).",
+    "net_revenue_retention": "(MRR at end of last month + expansion - contraction - churned MRR) / MRR at end of last month (%). Above 100% means existing customers grew.",
+    "gross_revenue_retention": "(MRR at end of last month - contraction - churned MRR) / MRR at end of last month (%). Revenue kept from existing customers, ignoring growth.",
 }
+
+MOVEMENT_METRICS = ["new_mrr", "expansion_mrr", "contraction_mrr", "churned_mrr", "reactivation_mrr"]
 
 DIMENSIONS = {
     "plan": "p.plan_name",
@@ -101,9 +111,152 @@ def get_metric(metric: str, month: str = LATEST_MONTH):
         v = _scalar("SELECT COUNT(*) FROM support_tickets WHERE created_at BETWEEN :start AND :end", p)
     elif metric == "avg_csat":
         v = _scalar("SELECT AVG(csat) FROM support_tickets WHERE created_at BETWEEN :start AND :end", p)
-    else:  # avg_resolution_hours
+    elif metric == "avg_resolution_hours":
         v = _scalar("SELECT AVG(resolution_hours) FROM support_tickets WHERE created_at BETWEEN :start AND :end", p)
+    elif metric in MOVEMENT_METRICS:
+        v = get_mrr_bridge(month)[metric.removesuffix("_mrr")]
+    else:  # net_revenue_retention, gross_revenue_retention
+        b = get_mrr_bridge(month)
+        if not b["start_mrr"]:
+            v = None
+        elif metric == "net_revenue_retention":
+            v = (b["start_mrr"] + b["expansion"] - b["contraction"] - b["churned"]) / b["start_mrr"] * 100
+        else:
+            v = (b["start_mrr"] - b["contraction"] - b["churned"]) / b["start_mrr"] * 100
     return None if v is None else round(v, 2)
+
+
+@lru_cache(maxsize=256)
+def _customer_mrr(day: str) -> dict:
+    """{customer_id: total MRR of their subscriptions active on `day`}."""
+    df = query("SELECT s.customer_id, SUM(s.mrr) AS mrr FROM subscriptions s "
+               f"WHERE {ACTIVE.format(d='day')} GROUP BY s.customer_id", {"day": day})
+    return dict(zip(df.customer_id, df.mrr))
+
+
+@lru_cache(maxsize=1)
+def _first_starts() -> dict:
+    df = query("SELECT customer_id, MIN(start_date) AS first_start FROM subscriptions GROUP BY customer_id")
+    return dict(zip(df.customer_id, df.first_start))
+
+
+def _customer_movements(month: str) -> dict:
+    """Classify every customer's MRR change between the end of last month and the end of this month.
+
+    Returns {customer_id: (movement, amount)} with movement in new | reactivation | expansion | contraction | churned.
+    """
+    start, end, prev_end = _bounds(_check_month(month))
+    before, after, first = _customer_mrr(prev_end), _customer_mrr(end), _first_starts()
+    moves = {}
+    for cid in set(before) | set(after):
+        b, a = before.get(cid, 0.0), after.get(cid, 0.0)
+        if cid not in before and cid in after:
+            moves[cid] = ("new" if first[cid] >= start else "reactivation", a)
+        elif cid in before and cid not in after:
+            moves[cid] = ("churned", b)
+        elif a > b:
+            moves[cid] = ("expansion", a - b)
+        elif a < b:
+            moves[cid] = ("contraction", b - a)
+    return moves
+
+
+def get_mrr_bridge(month: str = LATEST_MONTH) -> dict:
+    """How MRR moved from the end of last month to the end of this month.
+
+    start + new + reactivation + expansion - contraction - churned = end (exactly).
+    """
+    start, end, prev_end = _bounds(_check_month(month))
+    totals = {"new": 0.0, "reactivation": 0.0, "expansion": 0.0, "contraction": 0.0, "churned": 0.0}
+    for movement, amount in _customer_movements(month).values():
+        totals[movement] += amount
+    return {
+        "month": month,
+        "start_mrr": round(sum(_customer_mrr(prev_end).values()), 2),
+        **{k: round(v, 2) for k, v in totals.items()},
+        "end_mrr": round(sum(_customer_mrr(end).values()), 2),
+    }
+
+
+@lru_cache(maxsize=1)
+def _customer_attributes() -> dict:
+    """{customer_id: {country, industry, acquisition_channel}} - plan is looked up per month."""
+    df = query("SELECT customer_id, country, industry, acquisition_channel FROM customers")
+    return {r.customer_id: {"country": r.country, "industry": r.industry,
+                            "acquisition_channel": r.acquisition_channel} for r in df.itertuples()}
+
+
+@lru_cache(maxsize=256)
+def _customer_plans(day: str) -> dict:
+    """{customer_id: plan name of their biggest subscription active on `day`}."""
+    df = query("SELECT s.customer_id, p.plan_name, s.mrr FROM subscriptions s JOIN plans p ON p.plan_id = s.plan_id "
+               f"WHERE {ACTIVE.format(d='day')} ORDER BY s.mrr", {"day": day})
+    return dict(zip(df.customer_id, df.plan_name))
+
+
+MOVEMENTS = ["new", "reactivation", "expansion", "contraction", "churned"]
+
+
+def get_movement_breakdown(movement: str, month: str, dimension: str) -> dict:
+    """{group: amount} for one kind of MRR movement in one month (e.g. churned MRR by plan).
+
+    Plan means the plan the customer had BEFORE the change (or after, for new customers)."""
+    if movement not in MOVEMENTS:
+        raise MetricError(f"Unknown movement {movement!r}. Available: {', '.join(MOVEMENTS)}.")
+    if dimension not in DIMENSIONS:
+        raise MetricError(f"Unknown dimension {dimension!r}. Available: {', '.join(DIMENSIONS)}.")
+    _, end, prev_end = _bounds(_check_month(month))
+    attrs, plans_before, plans_after = _customer_attributes(), _customer_plans(prev_end), _customer_plans(end)
+    out = {}
+    for cid, (kind, amount) in _customer_movements(month).items():
+        if kind != movement:
+            continue
+        group = (plans_before.get(cid) or plans_after.get(cid)) if dimension == "plan" else attrs[cid][dimension]
+        out[group] = out.get(group, 0.0) + amount
+    return out
+
+
+def _previous_months(month: str, n: int):
+    months = months_between(FIRST_MONTH, month)[:-1]
+    return months[-n:]
+
+
+def explain_mrr_change(month: str = LATEST_MONTH, baseline_months: int = 6) -> dict:
+    """Explain why MRR changed in a month - the analysis an analyst would do by hand:
+
+    1. the MRR bridge (new, expansion, reactivation, contraction, churned),
+    2. compare each movement with its average over the previous months to find what was unusual,
+    3. for the most unusual movement, find which plan / country / industry / channel caused the difference.
+    """
+    bridge = get_mrr_bridge(month)
+    history = _previous_months(month, baseline_months)
+    if not history:
+        raise MetricError(f"Need at least one earlier month to compare with; data starts {FIRST_MONTH}.")
+    past = [get_mrr_bridge(m) for m in history]
+    baseline = {k: round(sum(b[k] for b in past) / len(past), 2) for k in MOVEMENTS}
+
+    unusual = sorted(
+        ({"movement": k, "value": bridge[k], "baseline": baseline[k], "difference": round(bridge[k] - baseline[k], 2)}
+         for k in MOVEMENTS),
+        key=lambda u: abs(u["difference"]), reverse=True)
+
+    top = unusual[0]["movement"]
+    drivers = {}
+    for dim in DIMENSIONS:
+        now = get_movement_breakdown(top, month, dim)
+        before = [get_movement_breakdown(top, m, dim) for m in history]
+        groups = set(now) | {g for b in before for g in b}
+        rows = []
+        for g in groups:
+            avg = sum(b.get(g, 0.0) for b in before) / len(before)
+            rows.append({"group": g, "value": round(now.get(g, 0.0), 2), "baseline": round(avg, 2),
+                         "difference": round(now.get(g, 0.0) - avg, 2)})
+        rows.sort(key=lambda r: abs(r["difference"]), reverse=True)
+        drivers[dim] = rows[:3]
+
+    return {"month": month, "bridge": bridge, "mrr_change": round(bridge["end_mrr"] - bridge["start_mrr"], 2),
+            "baseline_months": history, "baseline": baseline, "unusual": unusual,
+            "driver_movement": top, "drivers": drivers}
 
 
 def months_between(start_month: str, end_month: str):

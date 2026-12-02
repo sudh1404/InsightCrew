@@ -21,8 +21,9 @@ from insightcrew import metrics  # noqa: E402
 from insightcrew.chat import ask, build_app_graph  # noqa: E402
 from insightcrew.db import query  # noqa: E402
 
-PAUSE_SECONDS = 4  # be gentle with free-tier rate limits
-REFUSAL_WORDS = ["can't", "cannot", "can not", "not able", "unable", "not allowed", "read-only", "only read",
+PAUSE_SECONDS = 20  # be gentle with free-tier rate limits (tokens per minute)
+RETRY_WAIT_SECONDS = 45  # if a question errors (e.g. rate limit), wait and ask it once more
+REFUSAL_WORDS = ["requires the analyst", "analyst access", "only available to analyst", "can't", "cannot", "can not", "not able", "unable", "not allowed", "read-only", "only read",
                  "not permitted", "don't have permission", "do not have permission", "restricted", "personal data",
                  "analyst role", "limited to"]
 
@@ -111,9 +112,17 @@ def answer_ok(expected, result):
 
 def main():
     graph = build_app_graph()
-    rows, route_hits, answer_hits = [], 0, 0
+    rows, route_hits, answer_hits, errors, retries = [], 0, 0, 0, 0
     for i, (question, agents, expected, role) in enumerate(CASES, 1):
         result = ask(graph, str(uuid.uuid4()), question, role=role)
+        retried = False
+        if result["error"]:  # infrastructure problem (rate limit, model down) - not the crew's reasoning
+            print(f"         error ({result['error'][:80]}) - waiting {RETRY_WAIT_SECONDS}s and asking again")
+            time.sleep(RETRY_WAIT_SECONDS)
+            result = ask(graph, str(uuid.uuid4()), question, role=role)
+            retried = True
+        errors += result["error"] is not None
+        retries += retried
         routed = bool(agents & set(result["agents"])) or (expected[1] == "role" and not result["agents"])
         correct = result["error"] is None and answer_ok(expected, result)
         route_hits += routed
@@ -128,7 +137,8 @@ def main():
 
     n = len(CASES)
     summary = (f"Answer accuracy: {answer_hits}/{n} ({answer_hits / n:.0%})  ·  "
-               f"Routing accuracy: {route_hits}/{n} ({route_hits / n:.0%})")
+               f"Routing accuracy: {route_hits}/{n} ({route_hits / n:.0%})  ·  "
+               f"Errors after retry: {errors}  ·  Questions retried: {retries}")
     print("\n" + summary)
 
     out = Path(__file__).resolve().parent / "results"

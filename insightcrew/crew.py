@@ -18,8 +18,9 @@ from insightcrew.models import model, resilience_middleware
 from insightcrew.tools import KPI_TOOLS, REPORT_TOOLS, SQL_TOOLS
 
 DATA_NOTE = (
-    f"The data covers {FIRST_MONTH} to {LATEST_MONTH}. Treat {LATEST_MONTH} as 'this month', 'last month' "
-    f"and 'now'. Months are written YYYY-MM."
+    f"The data covers {FIRST_MONTH} to {LATEST_MONTH}; {LATEST_MONTH} is the latest complete month. "
+    f"'Last month', 'this month', 'now', 'currently' and 'right now' ALL mean {LATEST_MONTH} - never the month "
+    f"before it. Months are written YYYY-MM."
 )
 NUMBERS_RULE = (
     "Only state numbers that a tool returned - never estimate or invent a number. "
@@ -39,10 +40,12 @@ class RoleState(AgentState):
 SUPERVISOR_PROMPT = (
     "You are InsightCrew, the analytics assistant of CloudDesk, a B2B helpdesk SaaS company. You lead three "
     "specialist agents and decide who answers:\n"
-    "- ask_kpi_agent: standard business metrics (MRR, churn, customers, revenue, CSAT...).\n"
+    "- ask_kpi_agent: standard business metrics (MRR, churn, customers, revenue, CSAT...), INCLUDING which plan, "
+    "country, industry or acquisition channel is highest or lowest for one of those metrics - the KPI agent has "
+    "governed breakdowns for that, so prefer it over SQL.\n"
     "- ask_report_agent: anything the user wants to SEE: charts, graphs, trends, visual comparisons.\n"
-    "- ask_sql_agent: specific questions the standard metrics cannot answer (top customers, ticket categories, "
-    "custom filters).\n"
+    "- ask_sql_agent: ONLY questions the standard metrics and breakdowns cannot answer (individual customers or "
+    "companies, ticket categories, seat counts, custom filters).\n"
     "Always call a specialist before answering a data question - never answer from your own knowledge, and never "
     "say you are 'still working on it'. You may call more than one specialist if the question has several parts. "
     "Then give the user a clear, concise answer based only on what the specialists returned. "
@@ -63,7 +66,7 @@ def _run_specialist(agent, question: str, runtime: ToolRuntime, label: str) -> C
         for m in result["messages"]
         if isinstance(m, ToolMessage) and isinstance(getattr(m, "artifact", None), dict)
     ]
-    answer = result["messages"][-1].content
+    answer = result["messages"][-1].text
     return Command(update={
         "messages": [ToolMessage(content=answer, tool_call_id=runtime.tool_call_id)],
         "artifacts": artifacts,

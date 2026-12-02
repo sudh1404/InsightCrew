@@ -20,11 +20,12 @@ fallback_model = init_chat_model(FALLBACK_MODEL_NAME, temperature=0) if FALLBACK
 
 
 def resilience_middleware():
-    """Retry a failed model call twice, then hand it to the backup model (if one is set)."""
+    """Retry a failed model call (waiting 2s, 4s, 8s - enough for free-tier rate limits), then hand it to the
+    backup model (if one is set)."""
     from langchain.agents.middleware import ModelFallbackMiddleware, ModelRetryMiddleware
 
     middleware = []
     if fallback_model is not None:
         middleware.append(ModelFallbackMiddleware(fallback_model))
-    middleware.append(ModelRetryMiddleware(max_retries=2, on_failure="error", initial_delay=1.0))
+    middleware.append(ModelRetryMiddleware(max_retries=3, on_failure="error", initial_delay=2.0, max_delay=20.0))
     return middleware
