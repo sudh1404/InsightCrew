@@ -4,7 +4,8 @@ from langgraph.checkpoint.memory import InMemorySaver
 
 from insightcrew.crew import build_crew
 
-AGENT_LABELS = {"ask_kpi_agent": "KPI agent", "ask_sql_agent": "SQL agent", "ask_report_agent": "Report agent"}
+AGENT_LABELS = {"ask_kpi_agent": "KPI agent", "ask_sql_agent": "SQL agent", "ask_report_agent": "Report agent",
+                "ask_explainer_agent": "Explainer agent"}
 
 
 def build_app_graph(**kwargs):

@@ -15,7 +15,7 @@ from langgraph.types import Command
 
 from insightcrew.metrics import FIRST_MONTH, LATEST_MONTH
 from insightcrew.models import model, resilience_middleware
-from insightcrew.tools import KPI_TOOLS, REPORT_TOOLS, SQL_TOOLS
+from insightcrew.tools import EXPLAINER_TOOLS, KPI_TOOLS, REPORT_TOOLS, SQL_TOOLS
 
 DATA_NOTE = (
     f"The data covers {FIRST_MONTH} to {LATEST_MONTH}; {LATEST_MONTH} is the latest complete month. "
@@ -38,12 +38,13 @@ class RoleState(AgentState):
 
 
 SUPERVISOR_PROMPT = (
-    "You are InsightCrew, the analytics assistant of CloudDesk, a B2B helpdesk SaaS company. You lead three "
+    "You are InsightCrew, the analytics assistant of CloudDesk, a B2B helpdesk SaaS company. You lead four "
     "specialist agents and decide who answers:\n"
     "- ask_kpi_agent: standard business metrics (MRR, churn, customers, revenue, CSAT...), INCLUDING which plan, "
     "country, industry or acquisition channel is highest or lowest for one of those metrics - the KPI agent has "
     "governed breakdowns for that, so prefer it over SQL.\n"
     "- ask_report_agent: anything the user wants to SEE: charts, graphs, trends, visual comparisons.\n"
+    "- ask_explainer_agent: WHY revenue changed (why did MRR drop/grow, what drove it, MRR bridge/waterfall).\n"
     "- ask_sql_agent: ONLY questions the standard metrics and breakdowns cannot answer (individual customers or "
     "companies, ticket categories, seat counts, custom filters).\n"
     "Always call a specialist before answering a data question - never answer from your own knowledge, and never "
@@ -73,7 +74,8 @@ def _run_specialist(agent, question: str, runtime: ToolRuntime, label: str) -> C
     })
 
 
-def build_crew(supervisor_llm=None, kpi_llm=None, sql_llm=None, report_llm=None, middleware=None):
+def build_crew(supervisor_llm=None, kpi_llm=None, sql_llm=None, report_llm=None, explainer_llm=None,
+               middleware=None):
     """Build the whole crew. Tests pass fake models here; the app uses the real ones."""
     mw = resilience_middleware if middleware is None else (lambda: list(middleware))
 
@@ -113,6 +115,21 @@ def build_crew(supervisor_llm=None, kpi_llm=None, sql_llm=None, report_llm=None,
         ),
     )
 
+    explainer_agent = create_agent(
+        explainer_llm or model,
+        tools=EXPLAINER_TOOLS,
+        name="explainer_agent",
+        middleware=mw(),
+        system_prompt=(
+            "You are the diagnostic analyst of CloudDesk. When asked WHY a number changed, call explain_mrr_change "
+            "for that month, then get_mrr_bridge to show the waterfall. Explain in 3-5 short bullet points: how much "
+            "MRR changed, which movement (new, expansion, contraction, churned) was unusual compared with normal "
+            "months, and which segments (plan, acquisition channel, country, industry) drove it. Lead with the "
+            "biggest driver. Use get_metric_trend if the user asks about a longer period. "
+            f"{DATA_NOTE} {NUMBERS_RULE}"
+        ),
+    )
+
     @tool
     def ask_kpi_agent(question: str, runtime: ToolRuntime) -> Command:
         """Ask the KPI agent: standard business metrics such as MRR, ARR, active/new/churned customers, churn rate,
@@ -138,9 +155,15 @@ def build_crew(supervisor_llm=None, kpi_llm=None, sql_llm=None, report_llm=None,
         between groups, plus a short written summary."""
         return _run_specialist(report_agent, question, runtime, "Report agent")
 
+    @tool
+    def ask_explainer_agent(question: str, runtime: ToolRuntime) -> Command:
+        """Ask the Explainer agent: WHY revenue (MRR) went up or down in a month, what drove a change, an MRR
+        bridge / waterfall, or net and gross revenue retention explained."""
+        return _run_specialist(explainer_agent, question, runtime, "Explainer agent")
+
     return create_agent(
         supervisor_llm or model,
-        tools=[ask_kpi_agent, ask_sql_agent, ask_report_agent],
+        tools=[ask_kpi_agent, ask_sql_agent, ask_report_agent, ask_explainer_agent],
         name="insightcrew",
         state_schema=CrewState,
         middleware=mw(),

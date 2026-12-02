@@ -10,6 +10,7 @@ const AGENT_STYLES: Record<string, string> = {
   'KPI agent': 'bg-blue-50 text-blue-700 ring-blue-200',
   'SQL agent': 'bg-violet-50 text-violet-700 ring-violet-200',
   'Report agent': 'bg-teal-50 text-teal-700 ring-teal-200',
+  'Explainer agent': 'bg-orange-50 text-orange-700 ring-orange-200',
 }
 
 function AssistantAvatar() {

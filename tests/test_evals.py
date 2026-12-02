@@ -6,8 +6,8 @@ def result(answer, artifacts=()):
     return {"answer": answer, "artifacts": list(artifacts), "agents": [], "error": None}
 
 
-def test_there_are_twenty_cases_with_known_answers():
-    assert len(CASES) == 20
+def test_every_case_has_a_known_answer():
+    assert len(CASES) == 24
     assert all(expected[1] is not None for _, _, expected, _ in CASES)
 
 

@@ -78,3 +78,20 @@ def test_ai_asking_for_personal_data_is_refused_and_recorded():
 
     blocked = [a for a in result["artifacts"] if a["kind"] == "blocked"][0]
     assert "personal data" in blocked["reason"]
+
+
+def test_why_question_goes_to_explainer_with_waterfall_and_drivers():
+    supervisor = ScriptedModel(script=[call("ask_explainer_agent", question="Why did MRR drop in 2026-10?"),
+                                       AIMessage(content="Churn from paid search drove the drop.")])
+    explainer = ScriptedModel(script=[call("explain_mrr_change", "e1", month="2026-10"),
+                                      call("get_mrr_bridge", "e2", month="2026-10"),
+                                      AIMessage(content="Paid search churn")])
+    graph = build_crew(supervisor_llm=supervisor, explainer_llm=explainer, middleware=[])
+
+    result = run(graph, "Why did MRR drop in October?")
+
+    waterfall = [a for a in result["artifacts"] if a.get("chart_type") == "waterfall"][0]
+    assert waterfall["agent"] == "Explainer agent"
+    assert waterfall["rows"][0][0].startswith("Start") and waterfall["rows"][-1][0].startswith("End")
+    drivers = [a for a in result["artifacts"] if a["kind"] == "breakdown"][0]
+    assert drivers["rows"][0][0] == "acquisition_channel: paid_search"
