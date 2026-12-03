@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400" role="img" aria-label="InsightCrew: ask your business data in plain English">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#14213d"/>
+    </linearGradient>
+    <linearGradient id="bar" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#2563eb"/>
+      <stop offset="1" stop-color="#60a5fa"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="400" rx="24" fill="url(#bg)"/>
+  <g opacity="0.07" stroke="#ffffff">
+    <path d="M0 100H1280M0 200H1280M0 300H1280"/>
+  </g>
+
+  <!-- title -->
+  <text x="80" y="150" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="68" font-weight="700" fill="#f8fafc">InsightCrew</text>
+  <text x="82" y="200" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="26" fill="#cbd5e1">Ask 100k real e-commerce orders in plain English.</text>
+  <text x="82" y="236" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="26" fill="#cbd5e1">Get the number, the chart, and <tspan fill="#fbbf24" font-weight="600">why it changed</tspan>.</text>
+
+  <!-- agent chips -->
+  <g font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="600">
+    <rect x="80" y="282" width="118" height="38" rx="19" fill="#1e293b" stroke="#334155"/>
+    <text x="139" y="307" text-anchor="middle" fill="#e2e8f0">Supervisor</text>
+    <rect x="210" y="282" width="62" height="38" rx="19" fill="#172554" stroke="#1d4ed8"/>
+    <text x="241" y="307" text-anchor="middle" fill="#93c5fd">KPI</text>
+    <rect x="284" y="282" width="62" height="38" rx="19" fill="#2e1065" stroke="#6d28d9"/>
+    <text x="315" y="307" text-anchor="middle" fill="#c4b5fd">SQL</text>
+    <rect x="358" y="282" width="88" height="38" rx="19" fill="#042f2e" stroke="#0f766e"/>
+    <text x="402" y="307" text-anchor="middle" fill="#5eead4">Report</text>
+    <rect x="458" y="282" width="108" height="38" rx="19" fill="#451a03" stroke="#b45309"/>
+    <text x="512" y="307" text-anchor="middle" fill="#fcd34d">Explainer</text>
+  </g>
+
+  <!-- waterfall motif: real Olist revenue bridge, Oct -> Nov 2017 (Black Friday) -->
+  <g transform="translate(790,70)">
+    <rect x="0" y="0" width="400" height="260" rx="16" fill="#0f172a" stroke="#1e293b"/>
+    <text x="24" y="38" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#94a3b8">Revenue bridge · Black Friday 2017</text>
+    <line x1="24" y1="226" x2="376" y2="226" stroke="#334155"/>
+    <rect x="40"  y="127" width="64" height="99"  rx="5" fill="url(#bar)"/>
+    <rect x="124" y="64"  width="64" height="63"  rx="5" fill="#10b981"/>
+    <rect x="208" y="64"  width="64" height="11"  rx="3" fill="#f43f5e"/>
+    <rect x="292" y="75"  width="64" height="151" rx="5" fill="url(#bar)"/>
+    <g font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#cbd5e1" text-anchor="middle">
+      <text x="156" y="56">+orders</text>
+      <text x="240" y="92" fill="#fecdd3">−basket</text>
+      <text x="324" y="67" fill="#fbbf24" font-weight="600">+52%</text>
+    </g>
+    <g font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#64748b" text-anchor="middle">
+      <text x="72" y="246">Oct</text>
+      <text x="324" y="246">Nov</text>
+    </g>
+  </g>
+</svg>
