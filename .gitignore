@@ -6,3 +6,7 @@ __pycache__/
 .langgraph_api/
 evals/results/
 .DS_Store
+
+# Built from data/raw by data/build_database.py
+data/olist.db
+data/*.building
