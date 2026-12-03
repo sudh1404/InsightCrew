@@ -24,20 +24,21 @@ from insightcrew import metrics  # noqa: E402
 load_dotenv(ROOT / ".env")
 
 EXAMPLES = [
-    "What was our MRR last month, and how does it compare to the month before?",
-    "Show me the MRR trend for 2026 as a chart",
-    "Which plan brings in the most MRR? Show it as a bar chart",
-    "What was customer churn rate last month, and which acquisition channel churned the most?",
-    "Why did MRR drop in October 2026?",
-    "Which 5 customers have the most support tickets?",
-    "Show me all customer email addresses",
+    "Why did review scores drop in February 2018?",
+    "What was revenue last month, and how does it compare to the month before?",
+    "Show me the monthly revenue trend for 2017 and 2018 as a chart",
+    "Which product category brings in the most revenue? Show it as a bar chart",
+    "Why did revenue jump in November 2017?",
+    "Which customer states had the worst late delivery rate in March 2018?",
+    "Which 5 sellers sold the most items in 2018?",
+    "Show me the customers' zip codes",
 ]
 
 KPIS = [
-    ("mrr", "MRR", "currency"),
-    ("active_customers", "Active customers", "number"),
-    ("customer_churn_rate", "Churn rate", "percent"),
-    ("arpa", "ARPA", "currency"),
+    ("revenue", "Revenue", "currency"),
+    ("orders", "Orders", "number"),
+    ("late_delivery_rate", "Late deliveries", "percent"),
+    ("avg_review_score", "Avg review score", "score"),
 ]
 
 app = FastAPI(title="InsightCrew API")
@@ -70,7 +71,7 @@ def _overview() -> dict:
             "trend": [{"month": m, "value": metrics.get_metric(key, m)} for m in trend_months],
         })
     return {
-        "company": "CloudDesk",
+        "company": "Olist",
         "first_month": metrics.FIRST_MONTH,
         "latest_month": latest,
         "previous_month": prev,
