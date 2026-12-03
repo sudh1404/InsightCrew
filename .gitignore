@@ -4,7 +4,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .langgraph_api/
-evals/results/
+evals/results/progress.json
 .DS_Store
 
 # Built from data/raw by data/build_database.py
