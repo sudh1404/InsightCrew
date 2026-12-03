@@ -98,7 +98,7 @@ export default function App() {
               <Menu className="size-5" />
             </button>
             <div>
-              <h1 className="text-[15px] font-semibold tracking-tight text-slate-900">{overview?.company ?? 'CloudDesk'} business data</h1>
+              <h1 className="text-[15px] font-semibold tracking-tight text-slate-900">{overview?.company ?? 'Olist'} marketplace data</h1>
               <p className="hidden text-xs text-slate-500 sm:block">Ask in plain English · answers come with the metric definition or SQL used</p>
             </div>
           </div>

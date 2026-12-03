@@ -173,14 +173,16 @@ export function ResultTable({ columns, rows, maxHeight = 300 }: { columns: strin
 }
 
 function WaterfallBars({ rows, y }: { rows: Row[]; y: string }) {
-  // Totals are much larger than the changes, so show 3 significant decimals (e.g. $1.202M, not $1.2M)
+  // Totals are much larger than the changes, so show 3 significant decimals (e.g. R$1.004M, not R$1M).
+  // Review scores live on a 1-5 scale, so they always get 2 decimals.
+  const isScore = formatOf(y) === 'score'
   const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 3 })
-  const money = formatOf(y) === 'currency' ? '$' : ''
-  const short = (v: number) => `${money}${compact.format(v)}`
+  const money = formatOf(y) === 'currency' ? 'R$' : ''
+  const short = (v: number) => (isScore ? v.toFixed(2) : `${money}${compact.format(v)}`)
   const data = toWaterfall(rows).map((d) => ({
     ...d,
-    // totals need 3 decimals to be told apart; changes read better rounded (+$42.4K)
-    label: d.kind === 'total' ? short(d.change) : `${d.kind === 'up' ? '+' : '−'}${formatMetric(y, Math.abs(d.change), true)}`,
+    // totals need 3 decimals to be told apart; changes read better rounded (+R$417.6K)
+    label: d.kind === 'total' ? short(d.change) : `${d.kind === 'up' ? '+' : '−'}${isScore ? Math.abs(d.change).toFixed(2) : formatMetric(y, Math.abs(d.change), true)}`,
   }))
   const lows = data.map((d) => (d.kind === 'total' ? d.bar : d.base))
   const highs = data.map((d) => d.base + d.bar)

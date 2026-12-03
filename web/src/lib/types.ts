@@ -3,7 +3,7 @@ export type Role = 'analyst' | 'viewer'
 export interface Kpi {
   key: string
   label: string
-  format: 'currency' | 'number' | 'percent'
+  format: 'currency' | 'number' | 'percent' | 'points' | 'score'
   value: number | null
   previous: number | null
   definition: string

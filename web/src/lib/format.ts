@@ -1,57 +1,57 @@
-const CURRENCY = new Set([
-  'mrr', 'arr', 'arpa', 'revenue_collected',
-  'new_mrr', 'expansion_mrr', 'contraction_mrr', 'churned_mrr', 'reactivation_mrr',
+const CURRENCY = new Set(['revenue', 'avg_order_value', 'revenue_change'])
+const PERCENT = new Set([
+  'repeat_customer_rate', 'cancellation_rate', 'late_delivery_rate', 'low_review_rate', 'freight_share',
 ])
-const PERCENT = new Set(['customer_churn_rate', 'failed_payment_rate', 'net_revenue_retention', 'gross_revenue_retention'])
+const POINTS = new Set(['late_delivery_rate_change'])
+const SCORE = new Set(['avg_review_score'])
 
 const LABELS: Record<string, string> = {
-  mrr: 'MRR',
-  arr: 'ARR',
-  arpa: 'ARPA',
-  active_customers: 'Active customers',
+  revenue: 'Revenue',
+  orders: 'Orders',
+  avg_order_value: 'Avg. order value',
+  customers: 'Customers',
   new_customers: 'New customers',
-  churned_customers: 'Churned customers',
-  customer_churn_rate: 'Churn rate',
-  revenue_collected: 'Revenue collected',
-  failed_payment_rate: 'Failed payment rate',
-  support_tickets: 'Support tickets',
-  avg_csat: 'Avg. CSAT',
-  avg_resolution_hours: 'Avg. resolution hours',
-  new_mrr: 'New MRR',
-  expansion_mrr: 'Expansion MRR',
-  contraction_mrr: 'Contraction MRR',
-  churned_mrr: 'Churned MRR',
-  reactivation_mrr: 'Reactivation MRR',
-  net_revenue_retention: 'Net revenue retention',
-  gross_revenue_retention: 'Gross revenue retention',
-  movement: 'Movement',
+  repeat_customer_rate: 'Repeat customer rate',
+  cancellation_rate: 'Cancellation rate',
+  late_delivery_rate: 'Late delivery rate',
+  avg_delivery_days: 'Avg. delivery days',
+  avg_review_score: 'Avg. review score',
+  low_review_rate: 'Low review rate',
+  freight_share: 'Freight share',
+  active_sellers: 'Active sellers',
+  revenue_change: 'Revenue change',
+  late_delivery_rate_change: 'Late delivery rate change',
+  category: 'Category',
+  customer_state: 'Customer state',
+  seller_state: 'Seller state',
+  payment_type: 'Payment type',
   driver: 'Driver',
-  plan: 'Plan',
-  country: 'Country',
-  industry: 'Industry',
-  acquisition_channel: 'Acquisition channel',
+  step: 'Step',
   month: 'Month',
 }
 
-export const label = (key: string): string => {
-  const vsUsual = key.match(/^(\w+)_mrr_vs_usual$/)
-  if (vsUsual) return `${label(`${vsUsual[1]}_mrr`)} vs usual`
-  return LABELS[key] ?? key.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
-}
+export const label = (key: string): string =>
+  LABELS[key] ?? key.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
 
-export type Format = 'currency' | 'number' | 'percent'
+export type Format = 'currency' | 'number' | 'percent' | 'points' | 'score'
 
 export const formatOf = (metric: string): Format =>
-  CURRENCY.has(metric) || metric.endsWith('_mrr_vs_usual') ? 'currency' : PERCENT.has(metric) ? 'percent' : 'number'
+  CURRENCY.has(metric) ? 'currency'
+    : PERCENT.has(metric) ? 'percent'
+    : POINTS.has(metric) ? 'points'
+    : SCORE.has(metric) ? 'score'
+    : 'number'
 
 export function formatValue(value: number | null | undefined, format: Format, compact = false): string {
   if (value === null || value === undefined) return '—'
   if (format === 'percent') return `${value.toFixed(2)}%`
+  if (format === 'points') return `${value.toFixed(2)} pts`
+  if (format === 'score') return value.toFixed(2)
   const opts: Intl.NumberFormatOptions = compact
     ? { notation: 'compact', maximumFractionDigits: 1 }
     : { maximumFractionDigits: format === 'currency' ? 0 : 2 }
   const n = new Intl.NumberFormat('en-US', opts).format(value)
-  return format === 'currency' ? `$${n}` : n
+  return format === 'currency' ? `R$${n}` : n
 }
 
 export const formatMetric = (metric: string, value: number | null | undefined, compact = false) =>

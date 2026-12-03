@@ -1,11 +1,11 @@
-import { ArrowRight, BarChart3, Database, Gauge } from 'lucide-react'
+import { ArrowRight, BarChart3, Database, Gauge, Search } from 'lucide-react'
 
 const AGENTS = [
   {
     icon: Gauge,
     name: 'KPI agent',
     tone: 'bg-blue-50 text-blue-700',
-    text: 'MRR, ARR, churn, ARPA, CSAT and more, from one governed definition each.',
+    text: 'Revenue, orders, late deliveries, review scores and more, one governed definition each.',
   },
   {
     icon: Database,
@@ -19,6 +19,12 @@ const AGENTS = [
     tone: 'bg-teal-50 text-teal-700',
     text: 'Trend and comparison charts with a short written summary.',
   },
+  {
+    icon: Search,
+    name: 'Explainer agent',
+    tone: 'bg-amber-50 text-amber-700',
+    text: 'Why a number moved: an exact waterfall plus the segments that drove it.',
+  },
 ]
 
 export function EmptyState({ examples, onExample }: { examples: string[]; onExample: (q: string) => void }) {
@@ -27,10 +33,10 @@ export function EmptyState({ examples, onExample }: { examples: string[]; onExam
       <h2 className="text-xl font-semibold tracking-tight text-slate-900">What would you like to know?</h2>
       <p className="mt-1 text-[15px] text-slate-500">
         A supervisor agent routes each question to the right specialist. Every answer shows the metric definition or
-        SQL behind it.
+        SQL behind it. The data is real: about 100,000 orders from Olist, a Brazilian marketplace (2016-2018).
       </p>
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-3">
+      <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {AGENTS.map(({ icon: Icon, name, tone, text }) => (
           <div key={name} className="rounded-xl border border-slate-200 bg-white p-4">
             <div className={`flex size-8 items-center justify-center rounded-lg ${tone}`}>

@@ -4,12 +4,15 @@ import { formatMonth, formatValue } from '../lib/format'
 import type { Kpi } from '../lib/types'
 
 // For these metrics a rise is bad news.
-const LOWER_IS_BETTER = new Set(['customer_churn_rate', 'churned_customers', 'failed_payment_rate'])
+const LOWER_IS_BETTER = new Set([
+  'late_delivery_rate', 'cancellation_rate', 'low_review_rate', 'avg_delivery_days', 'freight_share',
+])
 
 export function KpiCard({ kpi, previousMonth }: { kpi: Kpi; previousMonth: string }) {
   const { value, previous } = kpi
   const change = value !== null && previous ? ((value - previous) / previous) * 100 : null
-  const pointChange = kpi.format === 'percent' && value !== null && previous !== null ? value - previous : null
+  const pointChange =
+    (kpi.format === 'percent' || kpi.format === 'score') && value !== null && previous !== null ? value - previous : null
   const up = (change ?? 0) > 0
   const flat = change === null || Math.abs(change) < 0.05
   const good = flat ? null : LOWER_IS_BETTER.has(kpi.key) ? !up : up
@@ -34,7 +37,7 @@ export function KpiCard({ kpi, previousMonth }: { kpi: Kpi; previousMonth: strin
           >
             <Icon className="size-3" />
             {pointChange !== null
-              ? `${Math.abs(pointChange).toFixed(2)} pts`
+              ? `${Math.abs(pointChange).toFixed(2)}${kpi.format === 'percent' ? ' pts' : ''}`
               : `${Math.abs(change!).toFixed(1)}%`}
           </span>
         )}
