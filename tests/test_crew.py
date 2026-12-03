@@ -11,87 +11,104 @@ def run(graph, text, role="analyst"):
 
 
 def test_metric_question_goes_to_kpi_agent_and_returns_the_governed_number():
-    supervisor = ScriptedModel(script=[call("ask_kpi_agent", question="MRR in 2026-11"),
-                                       AIMessage(content="MRR was $1,189,104.20")])
-    kpi = ScriptedModel(script=[call("get_metric_value", metric="mrr", month="2026-11"),
-                                AIMessage(content="MRR for 2026-11 is $1,189,104.20")])
+    supervisor = ScriptedModel(script=[call("ask_kpi_agent", question="Revenue in 2018-08"),
+                                       AIMessage(content="Revenue was R$848,860.10")])
+    kpi = ScriptedModel(script=[call("get_metric_value", metric="revenue", month="2018-08"),
+                                AIMessage(content="Revenue for 2018-08 is R$848,860.10")])
     graph = build_crew(supervisor_llm=supervisor, kpi_llm=kpi, middleware=[])
 
-    result = run(graph, "What was MRR last month?")
+    result = run(graph, "What was revenue last month?")
 
     metric = [a for a in result["artifacts"] if a["kind"] == "metric"][0]
     assert metric["agent"] == "KPI agent"
-    assert metric["value"] == get_metric("mrr", "2026-11")
-    assert result["messages"][-1].content == "MRR was $1,189,104.20"
+    assert metric["value"] == get_metric("revenue", "2018-08")
+    assert result["messages"][-1].content == "Revenue was R$848,860.10"
 
 
 def test_chart_request_goes_to_report_agent_and_produces_a_chart():
-    supervisor = ScriptedModel(script=[call("ask_report_agent", question="MRR trend 2026"),
+    supervisor = ScriptedModel(script=[call("ask_report_agent", question="Revenue trend 2017"),
                                        AIMessage(content="Here is the chart.")])
-    report = ScriptedModel(script=[call("chart_metric_trend", metric="mrr", start_month="2026-01",
-                                        end_month="2026-11", title="MRR in 2026"),
-                                   AIMessage(content="- MRR grew every month")])
+    report = ScriptedModel(script=[call("chart_metric_trend", metric="revenue", start_month="2017-01",
+                                        end_month="2017-12", title="Revenue in 2017"),
+                                   AIMessage(content="- Revenue peaked in November")])
     graph = build_crew(supervisor_llm=supervisor, report_llm=report, middleware=[])
 
-    result = run(graph, "Show me MRR this year")
+    result = run(graph, "Show me revenue in 2017")
 
     chart = [a for a in result["artifacts"] if a["kind"] == "chart"][0]
-    assert chart["chart_type"] == "line" and len(chart["rows"]) == 11
+    assert chart["chart_type"] == "line" and len(chart["rows"]) == 12
     assert chart["agent"] == "Report agent"
 
 
 def test_sql_agent_query_is_recorded_for_transparency():
-    supervisor = ScriptedModel(script=[call("ask_sql_agent", question="ticket categories"),
-                                       AIMessage(content="Bugs are the top category.")])
+    supervisor = ScriptedModel(script=[call("ask_sql_agent", question="review scores"),
+                                       AIMessage(content="5 stars is the most common score.")])
     sql = ScriptedModel(script=[
-        call("run_sql", query="SELECT category, COUNT(*) AS n FROM support_tickets GROUP BY category ORDER BY n DESC"),
+        call("run_sql", query="SELECT score, COUNT(*) AS n FROM reviews GROUP BY score ORDER BY n DESC"),
         AIMessage(content="Top category: ...")])
     graph = build_crew(supervisor_llm=supervisor, sql_llm=sql, middleware=[])
 
-    result = run(graph, "Which ticket category is most common?")
+    result = run(graph, "Which review score is most common?")
 
     recorded = [a for a in result["artifacts"] if a["kind"] == "sql"][0]
-    assert recorded["query"].startswith("SELECT category")
-    assert recorded["row_count"] == 6
+    assert recorded["query"].startswith("SELECT score")
+    assert recorded["row_count"] == 5
 
 
 def test_viewer_cannot_use_the_sql_agent():
-    supervisor = ScriptedModel(script=[call("ask_sql_agent", question="list companies"),
+    supervisor = ScriptedModel(script=[call("ask_sql_agent", question="top sellers"),
                                        AIMessage(content="That needs the Analyst role.")])
     sql = ScriptedModel(script=[AIMessage(content="should never run")])
     graph = build_crew(supervisor_llm=supervisor, sql_llm=sql, middleware=[])
 
-    result = run(graph, "List our biggest customers", role="viewer")
+    result = run(graph, "Who are our biggest sellers?", role="viewer")
 
     assert sql.calls == 0
     assert any(a["kind"] == "blocked" and a["reason"] == "role" for a in result["artifacts"])
 
 
 def test_ai_asking_for_personal_data_is_refused_and_recorded():
-    supervisor = ScriptedModel(script=[call("ask_sql_agent", question="emails"),
-                                       AIMessage(content="I can't share contact emails.")])
-    sql = ScriptedModel(script=[call("run_sql", query="SELECT company_name, contact_email FROM customers"),
-                                AIMessage(content="Contact emails are personal data and are blocked.")])
+    supervisor = ScriptedModel(script=[call("ask_sql_agent", question="zip codes"),
+                                       AIMessage(content="I can't share customer zip codes.")])
+    sql = ScriptedModel(script=[call("run_sql", query="SELECT city, zip_code_prefix FROM customers"),
+                                AIMessage(content="Zip codes are personal data and are blocked.")])
     graph = build_crew(supervisor_llm=supervisor, sql_llm=sql, middleware=[])
 
-    result = run(graph, "Give me all customer emails")
+    result = run(graph, "Give me all customer zip codes")
 
     blocked = [a for a in result["artifacts"] if a["kind"] == "blocked"][0]
     assert "personal data" in blocked["reason"]
 
 
-def test_why_question_goes_to_explainer_with_waterfall_and_drivers():
-    supervisor = ScriptedModel(script=[call("ask_explainer_agent", question="Why did MRR drop in 2026-10?"),
-                                       AIMessage(content="Churn from paid search drove the drop.")])
-    explainer = ScriptedModel(script=[call("explain_mrr_change", "e1", month="2026-10"),
-                                      call("get_mrr_bridge", "e2", month="2026-10"),
-                                      AIMessage(content="Paid search churn")])
+def test_why_revenue_question_goes_to_explainer_with_waterfall_and_drivers():
+    supervisor = ScriptedModel(script=[call("ask_explainer_agent", question="Why did revenue jump in 2017-11?"),
+                                       AIMessage(content="Black Friday: far more orders.")])
+    explainer = ScriptedModel(script=[call("explain_revenue_change", "e1", month="2017-11"),
+                                      AIMessage(content="More orders drove it")])
     graph = build_crew(supervisor_llm=supervisor, explainer_llm=explainer, middleware=[])
 
-    result = run(graph, "Why did MRR drop in October?")
+    result = run(graph, "Why did revenue jump in November 2017?")
 
     waterfall = [a for a in result["artifacts"] if a.get("chart_type") == "waterfall"][0]
     assert waterfall["agent"] == "Explainer agent"
-    assert waterfall["rows"][0][0].startswith("Start") and waterfall["rows"][-1][0].startswith("End")
+    assert waterfall["rows"][0][0] == "Revenue 2017-10" and waterfall["rows"][-1][0] == "Revenue 2017-11"
+    assert waterfall["rows"][1][1] > 0 > waterfall["rows"][2][1]       # more orders, smaller baskets
     drivers = [a for a in result["artifacts"] if a["kind"] == "breakdown"][0]
-    assert drivers["rows"][0][0] == "acquisition_channel: paid_search"
+    assert drivers["agent"] == "Explainer agent"
+    labels = [row[0] for row in drivers["rows"]]
+    assert "seller state: SP" in labels and "category: bed_bath_table" in labels
+
+
+def test_why_reviews_question_links_the_drop_to_late_deliveries():
+    supervisor = ScriptedModel(script=[call("ask_explainer_agent", question="Why did reviews drop in 2018-02?"),
+                                       AIMessage(content="Late deliveries.")])
+    explainer = ScriptedModel(script=[call("explain_review_change", "e1", month="2018-02"),
+                                      AIMessage(content="Late deliveries more than doubled")])
+    graph = build_crew(supervisor_llm=supervisor, explainer_llm=explainer, middleware=[])
+
+    result = run(graph, "Why did review scores drop in February 2018?")
+
+    waterfall = [a for a in result["artifacts"] if a.get("chart_type") == "waterfall"][0]
+    steps = dict(waterfall["rows"])
+    assert steps["Change in late deliveries"] < 0
+    assert len(waterfall["rows"]) == 5

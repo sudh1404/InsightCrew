@@ -9,7 +9,7 @@ GROQ_ERROR = RuntimeError("tool call validation failed")
 
 
 def test_one_bad_response_is_retried():
-    supervisor = ScriptedModel(script=[GROQ_ERROR, AIMessage(content="Hello! Ask me about CloudDesk's data.")])
+    supervisor = ScriptedModel(script=[GROQ_ERROR, AIMessage(content="Hello! Ask me about Olist's marketplace data.")])
     graph = build_crew(supervisor_llm=supervisor,
                        middleware=[ModelRetryMiddleware(max_retries=2, on_failure="error", initial_delay=0.01)])
     result = graph.invoke({"messages": [HumanMessage(content="hi")], "artifacts": []})

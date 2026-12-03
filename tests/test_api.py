@@ -14,26 +14,27 @@ def test_overview_has_headline_kpis_with_previous_month_and_trend():
     data = client.get("/api/overview").json()
 
     assert data["latest_month"] == metrics.LATEST_MONTH
-    assert [k["key"] for k in data["kpis"]] == ["mrr", "active_customers", "customer_churn_rate", "arpa"]
-    mrr = data["kpis"][0]
-    assert mrr["value"] == metrics.get_metric("mrr", metrics.LATEST_MONTH)
-    assert mrr["previous"] == metrics.get_metric("mrr", data["previous_month"])
-    assert mrr["trend"][-1] == {"month": metrics.LATEST_MONTH, "value": mrr["value"]}
+    assert [k["key"] for k in data["kpis"]] == ["revenue", "orders", "late_delivery_rate", "avg_review_score"]
+    revenue = data["kpis"][0]
+    assert revenue["value"] == metrics.get_metric("revenue", metrics.LATEST_MONTH)
+    assert revenue["previous"] == metrics.get_metric("revenue", data["previous_month"])
+    assert revenue["trend"][-1] == {"month": metrics.LATEST_MONTH, "value": revenue["value"]}
+    assert data["company"] == "Olist"
     assert len(data["examples"]) > 0
 
 
 def test_chat_returns_answer_agents_and_artifacts(monkeypatch):
-    supervisor = ScriptedModel(script=[call("ask_kpi_agent", question="churn"), AIMessage(content="Churn was 3.94%.")])
-    kpi = ScriptedModel(script=[call("get_metric_value", metric="customer_churn_rate", month="2026-11"),
-                                AIMessage(content="3.94%")])
+    supervisor = ScriptedModel(script=[call("ask_kpi_agent", question="late deliveries"), AIMessage(content="6.19% of orders were late.")])
+    kpi = ScriptedModel(script=[call("get_metric_value", metric="late_delivery_rate", month="2018-08"),
+                                AIMessage(content="6.19%")])
     graph = build_app_graph(supervisor_llm=supervisor, kpi_llm=kpi, middleware=[])
     monkeypatch.setattr(server, "get_graph", lambda: graph)
 
-    res = client.post("/api/chat", json={"thread_id": "api-1", "question": "Churn last month?", "role": "viewer"})
+    res = client.post("/api/chat", json={"thread_id": "api-1", "question": "How many deliveries were late last month?", "role": "viewer"})
 
     assert res.status_code == 200
     body = res.json()
-    assert body["answer"] == "Churn was 3.94%."
+    assert body["answer"] == "6.19% of orders were late."
     assert body["agents"] == ["KPI agent"]
     assert body["artifacts"][0]["kind"] == "metric"
 
