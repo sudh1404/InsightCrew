@@ -2,13 +2,18 @@
 Evaluation: ask the real crew 24 questions about the real Olist data with known answers and score it.
 
 Usage (needs API keys in .env; takes a few minutes on the free tier):
-    uv run python evals/run_evals.py
+    uv run python evals/run_evals.py           # resumes where the last run stopped
+    uv run python evals/run_evals.py --fresh   # start again from question 1
+
+Free tiers run out. Progress is saved after every question, so if a limit is hit you can stop (Ctrl+C) and run
+the same command later: questions already answered are skipped.
 
 Scores two things per question:
   - routing: did the supervisor pick the right specialist agent?
   - answer:  is the correct number / name in the answer (or was a forbidden request refused)?
 Results are printed and saved to evals/results/latest.md.
 """
+import json
 import re
 import sys
 import time
@@ -122,10 +127,19 @@ def answer_ok(expected, result):
     raise ValueError(kind)
 
 
+RESULTS = Path(__file__).resolve().parent / "results"
+PROGRESS = RESULTS / "progress.json"
+
+
 def main():
+    RESULTS.mkdir(exist_ok=True)
+    if "--fresh" in sys.argv:
+        PROGRESS.unlink(missing_ok=True)
+    done = json.loads(PROGRESS.read_text()) if PROGRESS.exists() else {}
     graph = build_app_graph()
-    rows, route_hits, answer_hits, errors, retries = [], 0, 0, 0, 0
     for i, (question, agents, expected, role) in enumerate(CASES, 1):
+        if question in done:
+            continue
         result = ask(graph, str(uuid.uuid4()), question, role=role)
         retried = False
         if result["error"]:  # infrastructure problem (rate limit, model down) - not the crew's reasoning
@@ -133,34 +147,39 @@ def main():
             time.sleep(RETRY_WAIT_SECONDS)
             result = ask(graph, str(uuid.uuid4()), question, role=role)
             retried = True
-        errors += result["error"] is not None
-        retries += retried
+        if result["error"]:
+            print(f"[{i:2d}/{len(CASES)}] STOP  the model is unavailable ({result['error'][:80]}).\n"
+                  f"         Progress is saved: run the same command later to continue from question {i}.")
+            break
         routed = bool(agents & set(result["agents"])) or (expected[1] == "role" and not result["agents"])
-        correct = result["error"] is None and answer_ok(expected, result)
-        route_hits += routed
-        answer_hits += correct
-        status = "PASS" if correct and routed else "FAIL"
-        print(f"[{i:2d}/{len(CASES)}] {status}  routed={'yes' if routed else 'no'}  "
+        correct = answer_ok(expected, result)
+        print(f"[{i:2d}/{len(CASES)}] {'PASS' if correct and routed else 'FAIL'}  routed={'yes' if routed else 'no'}  "
               f"answer={'ok' if correct else 'wrong'}  {question}")
-        rows.append((i, question, role, ", ".join(sorted(agents)), ", ".join(result["agents"]) or "-",
-                     expected[1], "yes" if routed else "no", "yes" if correct else "no",
-                     result["answer"].replace("\n", " ")[:160]))
+        done[question] = {"i": i, "role": role, "expected_agents": ", ".join(sorted(agents)),
+                          "used": ", ".join(result["agents"]) or "-", "expected": str(expected[1]),
+                          "routed": routed, "correct": correct, "retried": retried,
+                          "answer": result["answer"].replace("\n", " ")[:160]}
+        PROGRESS.write_text(json.dumps(done, indent=1))
         time.sleep(PAUSE_SECONDS)
 
-    n = len(CASES)
+    n, rows = len(CASES), sorted(done.values(), key=lambda r: r["i"])
+    answer_hits, route_hits = sum(r["correct"] for r in rows), sum(r["routed"] for r in rows)
+    if len(rows) < n:
+        print(f"\n{len(rows)}/{n} questions done so far: {answer_hits} correct, {route_hits} routed correctly.")
+        return
     summary = (f"Answer accuracy: {answer_hits}/{n} ({answer_hits / n:.0%})  ·  "
                f"Routing accuracy: {route_hits}/{n} ({route_hits / n:.0%})  ·  "
-               f"Errors after retry: {errors}  ·  Questions retried: {retries}")
+               f"Questions retried: {sum(r['retried'] for r in rows)}")
     print("\n" + summary)
-
-    out = Path(__file__).resolve().parent / "results"
-    out.mkdir(exist_ok=True)
     lines = [f"# Evaluation results\n\nModel: see .env · {summary}\n",
              "| # | Question | Role | Expected agent | Used | Expected | Routed | Correct | Answer |",
              "|---|---|---|---|---|---|---|---|---|"]
-    lines += ["| " + " | ".join(str(c).replace("|", "/") for c in r) + " |" for r in rows]
-    (out / "latest.md").write_text("\n".join(lines) + "\n")
-    print(f"Saved {out / 'latest.md'}")
+    for q, r in sorted(done.items(), key=lambda kv: kv[1]["i"]):
+        cells = [r["i"], q, r["role"], r["expected_agents"], r["used"], r["expected"],
+                 "yes" if r["routed"] else "no", "yes" if r["correct"] else "no", r["answer"]]
+        lines.append("| " + " | ".join(str(c).replace("|", "/") for c in cells) + " |")
+    (RESULTS / "latest.md").write_text("\n".join(lines) + "\n")
+    print(f"Saved {RESULTS / 'latest.md'}")
 
 
 if __name__ == "__main__":

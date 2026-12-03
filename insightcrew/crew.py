@@ -15,7 +15,7 @@ from langchain_core.messages import HumanMessage, ToolMessage
 from langgraph.types import Command
 
 from insightcrew.metrics import FIRST_MONTH, LATEST_MONTH
-from insightcrew.models import model, resilience_middleware
+from insightcrew.models import model, resilience_middleware, specialist_model
 from insightcrew.tools import EXPLAINER_TOOLS, KPI_TOOLS, REPORT_TOOLS, SQL_TOOLS
 
 DATA_NOTE = (
@@ -87,7 +87,7 @@ def build_crew(supervisor_llm=None, kpi_llm=None, sql_llm=None, report_llm=None,
     mw = resilience_middleware if middleware is None else (lambda: list(middleware))
 
     kpi_agent = create_agent(
-        kpi_llm or model,
+        kpi_llm or specialist_model,
         tools=KPI_TOOLS,
         name="kpi_agent",
         middleware=mw(),
@@ -98,7 +98,7 @@ def build_crew(supervisor_llm=None, kpi_llm=None, sql_llm=None, report_llm=None,
         ),
     )
     sql_agent = create_agent(
-        sql_llm or model,
+        sql_llm or specialist_model,
         tools=SQL_TOOLS,
         name="sql_agent",
         state_schema=RoleState,
@@ -111,7 +111,7 @@ def build_crew(supervisor_llm=None, kpi_llm=None, sql_llm=None, report_llm=None,
         ),
     )
     report_agent = create_agent(
-        report_llm or model,
+        report_llm or specialist_model,
         tools=REPORT_TOOLS,
         name="report_agent",
         middleware=mw(),
@@ -123,7 +123,7 @@ def build_crew(supervisor_llm=None, kpi_llm=None, sql_llm=None, report_llm=None,
     )
 
     explainer_agent = create_agent(
-        explainer_llm or model,
+        explainer_llm or specialist_model,
         tools=EXPLAINER_TOOLS,
         name="explainer_agent",
         middleware=mw(),
