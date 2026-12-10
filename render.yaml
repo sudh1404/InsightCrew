@@ -1,0 +1,23 @@
+# Render blueprint: one free Docker web service, no paid tier and no card.
+# Deploy it with New > Blueprint in the Render dashboard and point it at this repo.
+services:
+  - type: web
+    name: insightcrew
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/overview
+    autoDeploy: true
+    envVars:
+      # Serve the recorded answers from demo/answers.json instead of calling a model.
+      - key: DEMO_MODE
+        value: "1"
+      # Questions one visitor can ask per hour, to keep the free instance free.
+      - key: DEMO_QUESTIONS_PER_HOUR
+        value: "12"
+      # Optional. Add a free Groq key (https://console.groq.com) in the dashboard to let the crew
+      # answer live questions instead of replaying the recorded ones. Leave it unset to stay key-free.
+      - key: GROQ_API_KEY
+        sync: false
+      - key: MODEL
+        value: groq:qwen/qwen3.8-27b
