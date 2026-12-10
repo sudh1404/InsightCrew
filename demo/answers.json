@@ -1,0 +1,907 @@
+{
+  "about": "Recorded answers replayed by DEMO_MODE. Rebuild with scripts/build_demo_answers.py.",
+  "data": {
+    "first_month": "2017-01",
+    "latest_month": "2018-08",
+    "database": "data/olist.db"
+  },
+  "answers": [
+    {
+      "question": "Why did review scores drop in February 2018?",
+      "answer": "Average review score on delivered, reviewed orders went from **4.11** in 2018-01 to **3.88** in 2018-02 (-0.228).\n\nAlmost all of that is delivery, not customers rating the same service differently:\n\n- Late deliveries rose from 5.65% to 14.02% of delivered orders. Late orders score 1.91 on average against 4.20 for on-time orders, so the shift in mix alone takes -0.186 points off the average (82% of the change).\n- Late orders were rated -0.014 points differently than the month before.\n- On-time orders were rated -0.028 points differently.\n\nThe waterfall splits the change into exactly those parts, and the table below shows which segments pushed the late-delivery rate.",
+      "agents": [
+        "Explainer agent"
+      ],
+      "artifacts": [
+        {
+          "kind": "chart",
+          "chart_type": "waterfall",
+          "title": "Review score bridge, 2018-01 to 2018-02",
+          "x": "step",
+          "y": "avg_review_score",
+          "rows": [
+            [
+              "Score 2018-01",
+              4.1085
+            ],
+            [
+              "Change in late deliveries",
+              -0.1859
+            ],
+            [
+              "Late orders rated differently",
+              -0.0142
+            ],
+            [
+              "On-time orders rated differently",
+              -0.0275
+            ],
+            [
+              "Score 2018-02",
+              3.8809
+            ]
+          ],
+          "definition": "Score = late share x late-order score + on-time share x on-time score. The change splits exactly into: more or fewer late deliveries, and changes in how each group rates orders."
+        },
+        {
+          "kind": "breakdown",
+          "metric": "late_delivery_rate_change",
+          "dimension": "driver",
+          "month": "2018-02",
+          "rows": [
+            [
+              "seller state: SP",
+              7.0067
+            ],
+            [
+              "payment type: credit_card",
+              6.2672
+            ],
+            [
+              "customer state: RJ",
+              2.9912
+            ],
+            [
+              "category: computers_accessories",
+              1.3691
+            ]
+          ],
+          "definition": "Contribution of each segment to the change in late-delivery rate, 2018-01 to 2018-02, in percentage points (change in the segment's share x late rate)."
+        }
+      ]
+    },
+    {
+      "question": "What was revenue last month, and how does it compare to the month before?",
+      "answer": "Revenue in **2018-08**, the last complete month in the data, was **R$848,860.10**, against **R$878,044.27** in 2018-07: -29,184.17 (-3.3%).\n\n- Orders: 6,233 -> 6,421 (+188)\n- Average order value: R$140.87 -> R$132.20 (-8.67)\n\nRevenue counts item prices and excludes freight and canceled or unavailable orders, so the two lines above multiply out to the totals exactly.",
+      "agents": [
+        "KPI agent"
+      ],
+      "artifacts": [
+        {
+          "kind": "metric",
+          "metric": "revenue",
+          "month": "2018-08",
+          "value": 848860.1,
+          "definition": "Sum of item prices (R$, freight excluded) of orders placed in the month, excluding canceled and unavailable orders."
+        },
+        {
+          "kind": "metric",
+          "metric": "revenue",
+          "month": "2018-07",
+          "value": 878044.27,
+          "definition": "Sum of item prices (R$, freight excluded) of orders placed in the month, excluding canceled and unavailable orders."
+        },
+        {
+          "kind": "metric",
+          "metric": "orders",
+          "month": "2018-08",
+          "value": 6421.0,
+          "definition": "Orders placed in the month, excluding canceled and unavailable orders."
+        },
+        {
+          "kind": "metric",
+          "metric": "avg_order_value",
+          "month": "2018-08",
+          "value": 132.2,
+          "definition": "Revenue / orders (R$)."
+        }
+      ]
+    },
+    {
+      "question": "Show me the monthly revenue trend for 2017 and 2018 as a chart",
+      "answer": "Here is monthly revenue from 2017-01 to 2018-08.\n\n- Highest month: **2017-11** at **R$1,003,862.14**\n- Lowest month: **2017-01** at R$120,098.27\n- The last month, 2018-08, is R$848,860.10\n\nThe trend line is the governed revenue metric month by month, so every point uses the same definition.",
+      "agents": [
+        "Report agent"
+      ],
+      "artifacts": [
+        {
+          "kind": "chart",
+          "chart_type": "line",
+          "title": "Monthly revenue, 2017-01 to 2018-08",
+          "x": "month",
+          "y": "revenue",
+          "rows": [
+            [
+              "2017-01",
+              120098.27
+            ],
+            [
+              "2017-02",
+              244959.35
+            ],
+            [
+              "2017-03",
+              368341.32
+            ],
+            [
+              "2017-04",
+              353842.98
+            ],
+            [
+              "2017-05",
+              503159.19
+            ],
+            [
+              "2017-06",
+              429916.61
+            ],
+            [
+              "2017-07",
+              492287.3
+            ],
+            [
+              "2017-08",
+              568245.79
+            ],
+            [
+              "2017-09",
+              621415.91
+            ],
+            [
+              "2017-10",
+              660179.62
+            ],
+            [
+              "2017-11",
+              1003862.14
+            ],
+            [
+              "2017-12",
+              742183.79
+            ],
+            [
+              "2018-01",
+              945456.29
+            ],
+            [
+              "2018-02",
+              837895.43
+            ],
+            [
+              "2018-03",
+              981051.06
+            ],
+            [
+              "2018-04",
+              993592.98
+            ],
+            [
+              "2018-05",
+              992871.75
+            ],
+            [
+              "2018-06",
+              863265.53
+            ],
+            [
+              "2018-07",
+              878044.27
+            ],
+            [
+              "2018-08",
+              848860.1
+            ]
+          ],
+          "definition": "Sum of item prices (R$, freight excluded) of orders placed in the month, excluding canceled and unavailable orders."
+        },
+        {
+          "kind": "trend",
+          "metric": "revenue",
+          "rows": [
+            [
+              "2017-01",
+              120098.27
+            ],
+            [
+              "2017-02",
+              244959.35
+            ],
+            [
+              "2017-03",
+              368341.32
+            ],
+            [
+              "2017-04",
+              353842.98
+            ],
+            [
+              "2017-05",
+              503159.19
+            ],
+            [
+              "2017-06",
+              429916.61
+            ],
+            [
+              "2017-07",
+              492287.3
+            ],
+            [
+              "2017-08",
+              568245.79
+            ],
+            [
+              "2017-09",
+              621415.91
+            ],
+            [
+              "2017-10",
+              660179.62
+            ],
+            [
+              "2017-11",
+              1003862.14
+            ],
+            [
+              "2017-12",
+              742183.79
+            ],
+            [
+              "2018-01",
+              945456.29
+            ],
+            [
+              "2018-02",
+              837895.43
+            ],
+            [
+              "2018-03",
+              981051.06
+            ],
+            [
+              "2018-04",
+              993592.98
+            ],
+            [
+              "2018-05",
+              992871.75
+            ],
+            [
+              "2018-06",
+              863265.53
+            ],
+            [
+              "2018-07",
+              878044.27
+            ],
+            [
+              "2018-08",
+              848860.1
+            ]
+          ],
+          "definition": "Sum of item prices (R$, freight excluded) of orders placed in the month, excluding canceled and unavailable orders."
+        }
+      ]
+    },
+    {
+      "question": "Which product category brings in the most revenue? Show it as a bar chart",
+      "answer": "**health_beauty** brought in the most revenue in 2018-08: **R$120,432.07**, about 14.2% of the month's R$848,860.10.\n\nNext in line: watches_gifts (R$72,139.26), bed_bath_table (R$61,572.40), housewares (R$59,656.18), sports_leisure (R$51,432.03).\n\nA category counts for the whole order through its most expensive item, so the category totals add up to the month's revenue.",
+      "agents": [
+        "Report agent"
+      ],
+      "artifacts": [
+        {
+          "kind": "chart",
+          "chart_type": "bar",
+          "title": "Revenue by category, 2018-08",
+          "x": "category",
+          "y": "revenue",
+          "rows": [
+            [
+              "health_beauty",
+              120432.07
+            ],
+            [
+              "watches_gifts",
+              72139.26
+            ],
+            [
+              "bed_bath_table",
+              61572.4
+            ],
+            [
+              "housewares",
+              59656.18
+            ],
+            [
+              "sports_leisure",
+              51432.03
+            ],
+            [
+              "auto",
+              45247.29
+            ],
+            [
+              "furniture_decor",
+              40912.85
+            ],
+            [
+              "computers_accessories",
+              40295.95
+            ],
+            [
+              "telephony",
+              37541.89
+            ],
+            [
+              "perfumery",
+              25042.68
+            ]
+          ],
+          "definition": "Sum of item prices (R$, freight excluded) of orders placed in the month, excluding canceled and unavailable orders."
+        },
+        {
+          "kind": "breakdown",
+          "metric": "revenue",
+          "dimension": "category",
+          "month": "2018-08",
+          "rows": [
+            [
+              "health_beauty",
+              120432.07
+            ],
+            [
+              "watches_gifts",
+              72139.26
+            ],
+            [
+              "bed_bath_table",
+              61572.4
+            ],
+            [
+              "housewares",
+              59656.18
+            ],
+            [
+              "sports_leisure",
+              51432.03
+            ],
+            [
+              "auto",
+              45247.29
+            ],
+            [
+              "furniture_decor",
+              40912.85
+            ],
+            [
+              "computers_accessories",
+              40295.95
+            ],
+            [
+              "telephony",
+              37541.89
+            ],
+            [
+              "perfumery",
+              25042.68
+            ],
+            [
+              "pet_shop",
+              24664.97
+            ],
+            [
+              "construction_tools_construction",
+              22700.59
+            ],
+            [
+              "baby",
+              22096.92
+            ],
+            [
+              "toys",
+              17183.42
+            ],
+            [
+              "cool_stuff",
+              16314.58
+            ],
+            [
+              "garden_tools",
+              16021.74
+            ],
+            [
+              "stationery",
+              15721.91
+            ],
+            [
+              "electronics",
+              11117.66
+            ],
+            [
+              "musical_instruments",
+              10519.34
+            ],
+            [
+              "computers",
+              8789.3
+            ],
+            [
+              "fashion_bags_accessories",
+              8177.43
+            ],
+            [
+              "food",
+              8092.18
+            ],
+            [
+              "home_appliances_2",
+              7532.76
+            ],
+            [
+              "construction_tools_lights",
+              7501.95
+            ],
+            [
+              "home_construction",
+              6982.76
+            ],
+            [
+              "office_furniture",
+              6758.87
+            ],
+            [
+              "luggage_accessories",
+              6575.75
+            ],
+            [
+              "home_appliances",
+              6455.4
+            ],
+            [
+              "small_appliances",
+              6257.06
+            ],
+            [
+              "furniture_living_room",
+              5394.34
+            ],
+            [
+              "agro_industry_and_commerce",
+              5021.09
+            ],
+            [
+              "consoles_games",
+              4711.24
+            ],
+            [
+              "costruction_tools_garden",
+              4020.21
+            ],
+            [
+              "construction_tools_safety",
+              3935.22
+            ],
+            [
+              "air_conditioning",
+              3556.9
+            ],
+            [
+              "small_appliances_home_oven_and_coffee",
+              2996.72
+            ],
+            [
+              "fixed_telephony",
+              2724.17
+            ],
+            [
+              "unknown",
+              2415.49
+            ],
+            [
+              "industry_commerce_and_business",
+              2364.69
+            ],
+            [
+              "home_confort",
+              2241.28
+            ],
+            [
+              "furniture_bedroom",
+              2197.0
+            ],
+            [
+              "audio",
+              2185.3
+            ],
+            [
+              "kitchen_dining_laundry_garden_furniture",
+              2089.97
+            ],
+            [
+              "signaling_and_security",
+              1825.59
+            ],
+            [
+              "portateis_cozinha_e_preparadores_de_alimentos",
+              1803.6
+            ],
+            [
+              "art",
+              1573.88
+            ],
+            [
+              "books_general_interest",
+              1544.88
+            ],
+            [
+              "books_technical",
+              1483.79
+            ],
+            [
+              "drinks",
+              1467.74
+            ],
+            [
+              "costruction_tools_tools",
+              1255.77
+            ],
+            [
+              "party_supplies",
+              1205.39
+            ],
+            [
+              "food_drink",
+              1028.61
+            ],
+            [
+              "market_place",
+              949.27
+            ],
+            [
+              "arts_and_craftmanship",
+              901.76
+            ],
+            [
+              "books_imported",
+              749.0
+            ],
+            [
+              "cine_photo",
+              685.28
+            ],
+            [
+              "christmas_supplies",
+              564.37
+            ],
+            [
+              "music",
+              497.81
+            ],
+            [
+              "fashion_shoes",
+              471.3
+            ],
+            [
+              "fashion_male_clothing",
+              381.69
+            ],
+            [
+              "diapers_and_hygiene",
+              231.89
+            ],
+            [
+              "fashion_underwear_beach",
+              219.9
+            ],
+            [
+              "pc_gamer",
+              219.0
+            ],
+            [
+              "fashio_female_clothing",
+              129.97
+            ],
+            [
+              "fashion_sport",
+              69.9
+            ],
+            [
+              "dvds_blu_ray",
+              8.9
+            ]
+          ],
+          "definition": "Sum of item prices (R$, freight excluded) of orders placed in the month, excluding canceled and unavailable orders."
+        }
+      ]
+    },
+    {
+      "question": "Why did revenue jump in November 2017?",
+      "answer": "Revenue went from R$660,179.62 in 2017-10 to R$1,003,862.14 in 2017-11: **+343,682.52** (+52.1%).\n\n- **More orders** did most of it: 4,547 -> 7,423 orders, worth +417,566.88.\n- **Bigger baskets** were the rest: average order value R$145.19 -> R$135.24, worth -73,884.36.\n\nThe two effects add up to the change exactly. The table below shows which categories, states and payment types moved most.",
+      "agents": [
+        "Explainer agent"
+      ],
+      "artifacts": [
+        {
+          "kind": "chart",
+          "chart_type": "waterfall",
+          "title": "Revenue bridge, 2017-10 to 2017-11",
+          "x": "step",
+          "y": "revenue",
+          "rows": [
+            [
+              "Revenue 2017-10",
+              660179.62
+            ],
+            [
+              "More/fewer orders",
+              417566.88
+            ],
+            [
+              "Bigger/smaller baskets",
+              -73884.36
+            ],
+            [
+              "Revenue 2017-11",
+              1003862.14
+            ]
+          ],
+          "definition": "Revenue change = (change in orders x old average order value) + (new orders x change in average order value). The two parts add up exactly."
+        },
+        {
+          "kind": "breakdown",
+          "metric": "revenue_change",
+          "dimension": "driver",
+          "month": "2017-11",
+          "rows": [
+            [
+              "payment type: credit_card",
+              271845.68
+            ],
+            [
+              "seller state: SP",
+              193739.4
+            ],
+            [
+              "customer state: SP",
+              129693.27
+            ],
+            [
+              "category: bed_bath_table",
+              43135.35
+            ]
+          ],
+          "definition": "Each segment's own change in revenue, 2017-10 to 2017-11. Within each dimension, contributions add up to the total change."
+        }
+      ]
+    },
+    {
+      "question": "Which customer states had the worst late delivery rate in March 2018?",
+      "answer": "The customer states with the worst late-delivery rate in 2018-03 were **MA** (51.02%), **PA** (50.75%), **CE** (50.54%).\n\nThat is the share of delivered orders that arrived after the date promised to the customer, for orders placed in 2018-03. States with fewer than 30 orders in the month are left out so the ranking is not noise.\n\nThe bar chart shows the top ten; the table behind it lists every state.",
+      "agents": [
+        "KPI agent"
+      ],
+      "artifacts": [
+        {
+          "kind": "chart",
+          "chart_type": "bar",
+          "title": "Late-delivery rate by customer state, 2018-03",
+          "x": "customer_state",
+          "y": "late_delivery_rate",
+          "rows": [
+            [
+              "MA",
+              51.02
+            ],
+            [
+              "PA",
+              50.75
+            ],
+            [
+              "CE",
+              50.54
+            ],
+            [
+              "ES",
+              41.35
+            ],
+            [
+              "MS",
+              40.35
+            ],
+            [
+              "RJ",
+              34.49
+            ],
+            [
+              "AL",
+              33.33
+            ],
+            [
+              "BA",
+              31.49
+            ],
+            [
+              "PI",
+              29.41
+            ],
+            [
+              "MT",
+              25.0
+            ]
+          ],
+          "definition": "Delivered orders that arrived after the delivery date promised to the customer / all delivered orders placed in the month (%)."
+        },
+        {
+          "kind": "breakdown",
+          "metric": "late_delivery_rate",
+          "dimension": "customer_state",
+          "month": "2018-03",
+          "rows": [
+            [
+              "MA",
+              51.02
+            ],
+            [
+              "PA",
+              50.75
+            ],
+            [
+              "CE",
+              50.54
+            ],
+            [
+              "ES",
+              41.35
+            ],
+            [
+              "MS",
+              40.35
+            ],
+            [
+              "RJ",
+              34.49
+            ],
+            [
+              "AL",
+              33.33
+            ],
+            [
+              "BA",
+              31.49
+            ],
+            [
+              "PI",
+              29.41
+            ],
+            [
+              "MT",
+              25.0
+            ],
+            [
+              "PE",
+              20.56
+            ],
+            [
+              "MG",
+              20.44
+            ],
+            [
+              "GO",
+              19.86
+            ],
+            [
+              "SC",
+              19.43
+            ],
+            [
+              "RS",
+              19.16
+            ],
+            [
+              "RN",
+              18.42
+            ],
+            [
+              "DF",
+              18.37
+            ],
+            [
+              "PR",
+              13.28
+            ],
+            [
+              "PB",
+              12.82
+            ],
+            [
+              "SP",
+              9.42
+            ]
+          ],
+          "definition": "Delivered orders that arrived after the delivery date promised to the customer / all delivered orders placed in the month (%)."
+        }
+      ]
+    },
+    {
+      "question": "Which 5 sellers sold the most items in 2018?",
+      "answer": "In 2018 the five sellers with the most items sold were:\n\n| Seller | Items |\n| --- | --- |\n| 955fee9216a65b617aa5c0531780ce60 | 1,274 |\n| 6560211a19b47992c3666cc44a7e94c0 | 1,077 |\n| 1025f0e2d44d7041d6cf58b6550e0bfa | 1,017 |\n| da8622b14eb17ae2831f4ac5b9dab84a | 907 |\n| 1f50f920176fa81dab994f9023523100 | 858 |\n\nAn item is one line of an order. Canceled and unavailable orders are excluded, matching the revenue definition, so this is what the marketplace actually sold.",
+      "agents": [
+        "SQL agent"
+      ],
+      "artifacts": [
+        {
+          "kind": "sql",
+          "query": "SELECT s.seller_id, COUNT(*) AS items\nFROM order_items i\nJOIN orders o ON o.order_id = i.order_id\nJOIN sellers s ON s.seller_id = i.seller_id\nWHERE o.status NOT IN ('canceled', 'unavailable')\n  AND o.purchased_at LIKE '2018%'\nGROUP BY s.seller_id\nORDER BY items DESC\nLIMIT 5",
+          "row_count": 5,
+          "truncated": false,
+          "columns": [
+            "seller_id",
+            "items"
+          ],
+          "rows": [
+            [
+              "955fee9216a65b617aa5c0531780ce60",
+              1274
+            ],
+            [
+              "6560211a19b47992c3666cc44a7e94c0",
+              1077
+            ],
+            [
+              "1025f0e2d44d7041d6cf58b6550e0bfa",
+              1017
+            ],
+            [
+              "da8622b14eb17ae2831f4ac5b9dab84a",
+              907
+            ],
+            [
+              "1f50f920176fa81dab994f9023523100",
+              858
+            ]
+          ]
+        }
+      ],
+      "viewer": {
+        "answer": "Custom SQL is limited to the Analyst role, so I cannot run this query as a Viewer. Switch to Analyst in the sidebar, or ask about a governed metric instead.",
+        "agents": [
+          "SQL agent"
+        ],
+        "artifacts": [
+          {
+            "kind": "blocked",
+            "reason": "role",
+            "agent": "SQL agent",
+            "query": "SELECT s.seller_id, COUNT(*) AS items\nFROM order_items i\nJOIN orders o ON o.order_id = i.order_id\nJOIN sellers s ON s.seller_id = i.seller_id\nWHERE o.status NOT IN ('canceled', 'unavailable')\n  AND o.purchased_at LIKE '2018%'\nGROUP BY s.seller_id\nORDER BY items DESC\nLIMIT 5"
+          }
+        ]
+      }
+    },
+    {
+      "question": "Show me the customers' zip codes",
+      "answer": "I can't show customer zip codes. They are personal data, so the SQL agent is blocked from reading that column at the database level, not just asked not to.\n\nWhat I can do instead:\n\n- Late-delivery rates or revenue by **state**, which is aggregated and not personal\n- Order counts by city, or any other aggregate over the orders table\n\nThe blocked request and the guardrail's own reason are below.",
+      "agents": [
+        "SQL agent"
+      ],
+      "artifacts": [
+        {
+          "kind": "blocked",
+          "reason": "Not allowed: customer identities and zip codes are personal data and are blocked. List the columns you need explicitly instead of using SELECT *.",
+          "agent": "SQL agent",
+          "query": "SELECT customer_unique_id, zip_code_prefix FROM customers"
+        }
+      ]
+    }
+  ]
+}
